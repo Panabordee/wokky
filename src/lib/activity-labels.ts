@@ -1,0 +1,68 @@
+// Shared with the admin "ประวัติ" tab (full, unfiltered log) and the
+// public /activity feed (filtered to IMPORTANT_ACTIONS below) — one place
+// for the display label of every ActivityAction key.
+export const LOG_LABEL: Record<string, [string, string]> = {
+  "task.create": ["สร้างงาน", "Created a task"],
+  "task.status": ["เปลี่ยนสถานะงาน", "Changed task status"],
+  "task.title": ["เปลี่ยนชื่องาน", "Renamed a task"],
+  "task.deadline": ["แก้กำหนดส่ง", "Edited a deadline"],
+  "task.delete": ["ลบงาน", "Deleted a task"],
+  "task.accept": ["รับงาน (ฝ่ายร่วม)", "Accepted a task (shared department)"],
+  "task.visibility": ["เปลี่ยนการมองเห็นงาน", "Changed task visibility"],
+  "task.issue": ["แจ้งปัญหางาน", "Reported a task issue"],
+  "avatar.update": ["อัปเดตรูปโปรไฟล์", "Updated profile photo"],
+  comment: ["แสดงความเห็น", "Posted a comment"],
+  "comment.delete": ["ลบความเห็น", "Deleted a comment"],
+  "board.create": ["เพิ่มไฟล์/ลิงก์บอร์ด", "Added a board file/link"],
+  "board.publish": ["เผยแพร่บอร์ด", "Published a board item"],
+  "board.delete": ["ลบรายการบอร์ด", "Deleted a board item"],
+  "department.create": ["สร้างฝ่าย", "Created a department"],
+  "department.update": ["แก้ไขฝ่าย", "Edited a department"],
+  "department.delete": ["ลบฝ่าย", "Deleted a department"],
+  "user.create": ["เพิ่มผู้ใช้ล่วงหน้า", "Pre-registered a user"],
+  "user.update": ["แก้ข้อมูลผู้ใช้", "Edited a user's info"],
+  "user.delete": ["ลบผู้ใช้ (ระงับ)", "Deleted a user (suspended)"],
+  "user.restore": ["กู้คืนผู้ใช้", "Restored a user"],
+  "user.hard_delete": ["ลบผู้ใช้ถาวร", "Permanently deleted a user"],
+  "user.department.remove": ["ถอนฝ่ายผู้ใช้", "Removed a user's department"],
+  "registration.toggle": ["สลับสถานะรับสมัคร", "Toggled registration status"],
+  "announcement.create": ["โพสต์ประกาศ", "Posted an announcement"],
+  "announcement.delete": ["ลบประกาศ", "Deleted an announcement"],
+  "announcement.update": ["แก้ไขประกาศ", "Edited an announcement"],
+  "schedule.create": ["เพิ่มกำหนดการ", "Added a schedule item"],
+  "schedule.update": ["แก้ไขกำหนดการ", "Edited a schedule item"],
+  "schedule.delete": ["ลบกำหนดการ", "Deleted a schedule item"],
+  "meeting.create": ["นัดประชุม", "Scheduled a meeting"],
+  "meeting.update": ["แก้ไขประชุม", "Edited a meeting"],
+  "meeting.finish": ["เสร็จสิ้นประชุม", "Finished a meeting"],
+  "meeting.cancel": ["ยกเลิกประชุม", "Cancelled a meeting"],
+  "project.create": ["เริ่มโปรเจกต์ใหม่", "Started a new project"],
+  "project.status": ["เปลี่ยนสถานะโปรเจกต์", "Changed project status"],
+  "project.rename": ["เปลี่ยนชื่อโปรเจกต์", "Renamed a project"],
+  "project.join_request": ["ขอเข้าร่วมโปรเจกต์", "Requested to join a project"],
+  "project.join_decide": ["ตัดสินคำขอเข้าร่วมโปรเจกต์", "Decided a project join request"],
+  "project.member_remove": ["นำสมาชิกออกจากโปรเจกต์", "Removed a project member"],
+  "helprequest.create": ["เปิดคำขอ/แจ้งปัญหาข้ามฝ่าย", "Opened a cross-department request/issue"],
+  "helprequest.status": ["อัปเดตคำขอ/แจ้งปัญหาข้ามฝ่าย", "Updated a cross-department request/issue"],
+};
+
+// Curated highlights feed (src/app/(app)/activity/page.tsx) — visible to
+// everyone, not just admins, so it's deliberately narrower than the full
+// LOG_LABEL set: real progress/decisions, not routine admin housekeeping
+// (user CRUD, department edits, registration toggling, avatar updates).
+export const IMPORTANT_ACTIONS = [
+  "task.create",
+  "task.status",
+  "task.delete",
+  "task.issue",
+  "project.create",
+  "project.status",
+  "project.join_decide",
+  "meeting.create",
+  "meeting.cancel",
+  "meeting.finish",
+  "announcement.create",
+  "schedule.create",
+  "helprequest.create",
+  "helprequest.status",
+] as const;

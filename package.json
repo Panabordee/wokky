@@ -1,0 +1,45 @@
+{
+  "name": "camp-management-full",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "TZ=Asia/Bangkok next dev -p 3333",
+    "build": "next build",
+    "start": "TZ=Asia/Bangkok next start -p 3333",
+    "dev:lab": "TZ=Asia/Bangkok next dev -p 3334",
+    "start:lab": "TZ=Asia/Bangkok next start -p 3334",
+    "lint": "eslint",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.0",
+    "@prisma/client": "^7.10.0",
+    "discord-interactions": "^4.4.0",
+    "next": "16.3.5",
+    "next-auth": "^5.0.0-beta.32",
+    "pg": "^8.23.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.5",
+    "prisma": "^7.10.0",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.13",
+    "typescript": "^5"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.0": true,
+    "esbuild@0.28.2": true,
+    "prisma@7.10.0": true,
+    "unrs-resolver@1.12.2": true
+  }
+}

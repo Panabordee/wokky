@@ -1,0 +1,23 @@
+# Local development database only. Production deployment (Docker Compose
+# for app + db behind Cloudflare/Nginx) is a separate phase-3 concern —
+# see camp-management-full-spec.md section 4.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: camp_management
+      POSTGRES_USER: camp
+      POSTGRES_PASSWORD: camp_dev_password
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - camp_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U camp -d camp_management"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  camp_db_data:

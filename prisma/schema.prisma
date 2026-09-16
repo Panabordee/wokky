@@ -1,0 +1,482 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ORG ROLE — fixed hierarchy, kept as enum (core logic, not runtime config)
+enum OrgRole {
+  PRESIDENT // ประธาน — system root, full control
+  VICE_PRESIDENT // รองประธาน — admin, no dept structure edit
+  DEPT_HEAD // หัวหน้าฝ่าย
+  DEPT_VICE_HEAD // รองหัวหน้าฝ่าย
+  MEMBER // สมาชิก
+}
+
+enum YearLevel {
+  YEAR_1
+  YEAR_2
+  YEAR_3
+  YEAR_4
+}
+
+model User {
+  id          String    @id @default(cuid())
+  email       String    @unique // validated against ALLOWED_EMAIL_REGEX at signIn
+  // Soft delete: set by deleteUser — the row (and its comments) stays so
+  // past contributions still render as "ผู้ใช้ที่ถูกลบ (รหัส)"; the
+  // account can no longer sign in until restored.
+  deletedAt   DateTime?
+  googleSub   String    @unique
+  name        String // from the IdP account — locked, not user-editable
+  // Casual display name the user picks for themselves; shown in place of
+  // `name` throughout the app when set (see src/lib/display-name.ts).
+  nickname    String?
+  avatarUrl   String?
+  // Nullable: set during the post-signup onboarding step, not at account
+  // creation — every user has a year level (spec 2.2), but we don't know
+  // it until they tell us, so access is gated on this being non-null.
+  yearLevel   YearLevel?
+  orgRole     OrgRole   @default(MEMBER)
+  // Extracted from email at account creation when the local part looks
+  // like a student id (see src/auth.ts) — not user-editable.
+  studentId   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  departments    UserDepartment[]
+  taskComments   TaskComment[]
+  publishedItems BoardItem[]     @relation("PublishedBy")
+  uploadedItems  BoardItem[]     @relation("UploadedBy")
+  scheduleEdits  ScheduleEvent[] @relation("ScheduleEditedBy")
+  announcements  Announcement[]
+  activityLogs   ActivityLog[]
+  meetingsCreated Meeting[] @relation("MeetingCreatedBy")
+  minutesUploaded MeetingMinute[] @relation("MinutesUploadedBy")
+  notifications   Notification[] @relation("NotificationRecipient")
+
+  projectsCreated    Project[]            @relation("ProjectCreatedBy")
+  projectMemberships ProjectMember[]
+  joinRequestsMade   ProjectJoinRequest[] @relation("JoinRequester")
+  joinRequestsDecided ProjectJoinRequest[] @relation("JoinDecider")
+
+  discordLink DiscordLink?
+
+  helpRequestsRaised   HelpRequest[] @relation("HelpRequestRaisedBy")
+  helpRequestsResolved HelpRequest[] @relation("HelpRequestResolvedBy")
+
+  @@index([orgRole])
+}
+
+// DEPARTMENT — a functional/skill group a person belongs to (TechOps,
+// Facility, ...). No longer where work items attach directly — see
+// Project below, which is what Task now belongs to. Departments are still
+// what ProjectRequiredDepartment references ("this project needs someone
+// from Finance") and what UserDepartment tracks per person.
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  // Staff registration capacity — informational only in the lab variant
+  // (no self-service registration), kept for schema parity with main.
+  capacityMin Int?
+  capacityMax Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members             UserDepartment[]
+  boardItems          BoardItem[]
+  meetings            MeetingDepartment[]
+  requiredForProjects ProjectRequiredDepartment[]
+  helpRequestsTargeted HelpRequest[]
+}
+
+// Global singleton controlling the staff self-registration window (spec
+// section 10). A single row with id "singleton" — read/write that row
+// directly rather than modeling per-department windows, since this is an
+// org-wide on/off switch, not a per-department one.
+model RegistrationSettings {
+  id       String    @id @default("singleton")
+  isOpen   Boolean   @default(true)
+  closedAt DateTime?
+}
+
+// Many-to-many User <-> Department.
+// Business rule (app layer, not DB constraint):
+//   - normally exactly ONE row per user (isPrimary = true)
+//   - a 2nd row (isPrimary = false) may only be added by PRESIDENT/VICE_PRESIDENT
+model UserDepartment {
+  id            String   @id @default(cuid())
+  userId        String
+  departmentId  String
+  isPrimary     Boolean  @default(true)
+  addedByUserId String?
+  createdAt     DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, departmentId])
+  @@index([departmentId])
+}
+
+// ── PROJECTS (โปรเจกต์) ───────────────────────────────────────────────
+// The unit of work in the lab variant — replaces "department owns the
+// task" with "project owns the task", where a project can require people
+// from several departments and has its own lead + member roster.
+enum ProjectStatus {
+  OPEN // recruiting members
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectRole {
+  LEAD
+  MEMBER
+}
+
+model Project {
+  id               String        @id @default(cuid())
+  name             String
+  description      String?
+  status           ProjectStatus @default(OPEN)
+  // Target headcount — informational (shown as "3/6 คน"), not a hard cap;
+  // the lead/admin decides whether to approve a join request past it.
+  desiredHeadcount Int?
+  createdById      String
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  createdBy            User                        @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  members              ProjectMember[]
+  requiredDepartments  ProjectRequiredDepartment[]
+  joinRequests         ProjectJoinRequest[]
+  tasks                Task[]
+  helpRequestsTargeted HelpRequest[]
+
+  @@index([status])
+}
+
+model ProjectRequiredDepartment {
+  id           String @id @default(cuid())
+  projectId    String
+  departmentId String
+
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, departmentId])
+  @@index([departmentId])
+}
+
+model ProjectMember {
+  id        String      @id @default(cuid())
+  projectId String
+  userId    String
+  role      ProjectRole @default(MEMBER)
+  joinedAt  DateTime    @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+enum JoinRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// A member asking to join an OPEN project — approved/rejected by the
+// project's LEAD or an org admin (PRESIDENT/VICE_PRESIDENT).
+model ProjectJoinRequest {
+  id          String            @id @default(cuid())
+  projectId   String
+  userId      String
+  message     String?
+  status      JoinRequestStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  decidedAt   DateTime?
+  decidedById String?
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation("JoinRequester", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User?   @relation("JoinDecider", fields: [decidedById], references: [id])
+
+  @@unique([projectId, userId])
+  @@index([status])
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  // Null projectId = org-wide task (everyone sees it, only admins edit) —
+  // same idea as the old "no department links" org-wide task.
+  projectId   String?
+  // Public tasks are viewable by everyone regardless of project membership.
+  isPublic    Boolean    @default(false)
+  deadline    DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  project  Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  comments TaskComment[]
+
+  @@index([deadline])
+  @@index([status])
+  @@index([projectId])
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  authorId  String
+  content   String
+  fileUrl   String? // optional attachment, stored under uploads/comments/
+  createdAt DateTime @default(now())
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([taskId])
+}
+
+// Event-day schedule (separate from Task.deadline, which drives the calendar view)
+model ScheduleEvent {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime?
+  location    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  editedById  String?
+
+  editedBy User? @relation("ScheduleEditedBy", fields: [editedById], references: [id])
+
+  @@index([startTime])
+}
+
+enum BoardItemType {
+  FILE // uploaded to our server
+  LINK // external Google Sheet/Drive link
+}
+
+model BoardItem {
+  id            String        @id @default(cuid())
+  // Null = "บอร์ดกลาง" (central board): uploaded by any signed-in user,
+  // visible to everyone. Non-null = department-scoped item as before.
+  departmentId  String?
+  type          BoardItemType
+  title         String
+  fileUrl       String? // set when type = FILE
+  externalUrl   String? // set when type = LINK
+  tags          String[]      @default([]) // MVP search (filename/tag)
+  extractedText String? // reserved for deep content search (phase 8)
+
+  isPublished   Boolean   @default(false)
+  publishedAt   DateTime?
+  publishedById String?
+
+  uploadedById String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department  Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  uploadedBy  User       @relation("UploadedBy", fields: [uploadedById], references: [id])
+  publishedBy User?      @relation("PublishedBy", fields: [publishedById], references: [id])
+
+  @@index([departmentId])
+  @@index([isPublished])
+}
+
+// System-wide announcement banner (canAnnounce — president/vice-president).
+model Announcement {
+  id          String   @id @default(cuid())
+  text        String
+  fileUrl     String?
+  expiresAt   DateTime?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id])
+}
+
+// Activity log — who did what. In the lab variant this is visible to
+// EVERYONE (src/app/(app)/activity/page.tsx), filtered down to a curated
+// allowlist of "important" action keys (see src/lib/activity-important.ts)
+// so it reads as a highlights feed, not a raw audit dump. The admin panel
+// can still show the full unfiltered log.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String   // machine key, rendered via LOG_LABELS in admin page
+  detail    String?  // human-readable context (task title, dept name, ...)
+  targetId  String?  // id of the affected record, when applicable
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId])
+}
+
+// ── DISCORD ACCOUNT LINK ──────────────────────────────────────────────
+// The Discord bot has no session cookie to identify who's talking to it,
+// so a Discord user links their account once via a short-lived code shown
+// on their web profile page, then running `/link code:XXXX` in Discord.
+// After that, DiscordLink.userId resolves who's behind discordUserId for
+// every future command (used to scope "my tasks" etc. to that person).
+model DiscordLink {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  discordUserId String   @unique
+  linkedAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DiscordLinkCode {
+  code      String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// ── CROSS-DEPARTMENT REQUESTS / ISSUES ────────────────────────────────
+// "อยากให้ฝ่ายนั้นแก้นี้หน่อย" (REQUEST) and general problem reports
+// (ISSUE) modeled as one thing: something raised by a person, aimed at a
+// department (and optionally a project for context), that the target
+// department or an admin works through to RESOLVED.
+enum HelpRequestKind {
+  REQUEST
+  ISSUE
+}
+
+enum HelpRequestStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  DECLINED
+}
+
+model HelpRequest {
+  id                 String            @id @default(cuid())
+  kind               HelpRequestKind
+  title              String
+  description        String?
+  raisedByUserId     String
+  targetDepartmentId String?
+  targetProjectId    String?
+  status             HelpRequestStatus @default(OPEN)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  resolvedAt         DateTime?
+  resolvedById       String?
+
+  raisedBy         User        @relation("HelpRequestRaisedBy", fields: [raisedByUserId], references: [id])
+  targetDepartment Department? @relation(fields: [targetDepartmentId], references: [id])
+  targetProject    Project?    @relation(fields: [targetProjectId], references: [id])
+  resolvedBy       User?       @relation("HelpRequestResolvedBy", fields: [resolvedById], references: [id])
+
+  @@index([status])
+  @@index([targetDepartmentId])
+}
+
+// ── MEETINGS (ระบบประชุม) ─────────────────────────────────────────────
+// A scheduled meeting that shows up on the calendar. Scope controls who
+// the meeting is for:
+//   ALL        → org-wide (ทุกฝ่าย)
+//   HEADS      → หัวหน้าฝ่าย + รองหัวหน้าฝ่าย (heads meeting)
+//   DEPARTMENT → one department's own meeting
+enum MeetingScope {
+  ALL
+  HEADS
+  DEPARTMENT
+}
+
+model Meeting {
+  id           String       @id @default(cuid())
+  title        String
+  agenda       String? // วาระ/รายละเอียด
+  meetingAt    DateTime
+  endTime      DateTime?
+  location     String?
+  scope        MeetingScope @default(ALL)
+  // set when the meeting is cancelled (ยกเลิก) — excluded from calendar/
+  // clock/upcoming, archived with a ยกเลิก badge
+  cancelledAt  DateTime?
+  // scope = DEPARTMENT → rows in MeetingDepartment (multiple departments)
+  createdById  String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  // Set once the Discord "starting soon" reminder has gone out for this
+  // meeting, so the periodic cron (api/discord/meeting-reminder) never
+  // pings twice — see checkped-lab-meeting-reminder.timer.
+  discordReminderSentAt DateTime?
+
+  departments MeetingDepartment[]
+  createdBy   User        @relation("MeetingCreatedBy", fields: [createdById], references: [id])
+  minutes     MeetingMinute[]
+
+  @@index([meetingAt])
+}
+
+model MeetingDepartment {
+  meetingId    String
+  departmentId String
+
+  meeting    Meeting    @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([meetingId, departmentId])
+  @@index([departmentId])
+}
+
+// Uploaded meeting minutes / related documents (จดประชุม) — document
+// types only (PDF/Excel/Word), enforced in src/lib/uploads.ts.
+model MeetingMinute {
+  id           String   @id @default(cuid())
+  meetingId    String
+  title        String
+  fileUrl      String // uploads/<meetingId>/...
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  meeting    Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  uploadedBy User    @relation("MinutesUploadedBy", fields: [uploadedById], references: [id])
+
+  @@index([meetingId])
+}
+
+// In-app notifications (🔔) — created fail-safe on task creation, new
+// comments and meeting scheduling; realtime badge reads unread count.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String // recipient
+  type      String // task | comment | meeting
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+}

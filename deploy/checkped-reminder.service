@@ -1,0 +1,6 @@
+[Unit]
+Description=checkped daily deadline reminder (08:00 Bangkok)
+
+[Service]
+Type=oneshot
+ExecStart=/home/snowball/.local/opt/node-v24.18.0-linux-x64/bin/node /home/snowball/camp-management-full/scripts/reminder.mjs

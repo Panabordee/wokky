@@ -1,0 +1,218 @@
+import Link from "next/link";
+import Image from "next/image";
+import { db } from "@/lib/db";
+import { auth } from "@/auth";
+import { canViewAllTasks, canViewTask } from "@/lib/permissions";
+import { canViewMeeting } from "@/lib/meeting-perms";
+import { displayName } from "@/lib/display-name";
+import { Icon } from "@/components/icon";
+import { getT } from "@/lib/i18n";
+
+const ORG_ROLE_LABEL: Record<string, [string, string]> = {
+  PRESIDENT: ["admin", "Admin"],
+  VICE_PRESIDENT: ["admin", "Admin"],
+  DEPT_HEAD: ["หัวหน้าฝ่าย", "Department Head"],
+  DEPT_VICE_HEAD: ["รองหัวหน้าฝ่าย", "Deputy Department Head"],
+  MEMBER: ["สมาชิก", "Member"],
+};
+
+function deadlineBadge(deadline: Date | null, t: (th: string, en: string) => string) {
+  if (!deadline) return { label: t("ไม่มีกำหนด", "No deadline"), cls: "bg-app-surface-2 text-app-text-sub" };
+  const diffDays = Math.round((deadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0)
+    return { label: t(`เลย ${Math.abs(diffDays)} วัน`, `${Math.abs(diffDays)}d overdue`), cls: "bg-app-danger-soft text-app-danger" };
+  if (diffDays <= 3)
+    return {
+      label: diffDays === 0 ? t("วันนี้", "Today") : t(`อีก ${diffDays} วัน`, `${diffDays}d left`),
+      cls: "bg-app-accent-soft text-app-accent",
+    };
+  return { label: t(`อีก ${diffDays} วัน`, `${diffDays}d left`), cls: "bg-app-surface-2 text-app-text-sub" };
+}
+
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const session = await auth();
+  if (!session) return null; // proxy already guards this route
+  const { t, locale } = await getT();
+  const user = { orgRole: session.user.orgRole, departmentIds: session.user.departmentIds, projectIds: session.user.projectIds };
+  // Org-wide tasks (no project link) are visible to everyone; a member
+  // with no project memberships sees everything, same as an admin.
+  const taskWhere =
+    canViewAllTasks(user) || user.projectIds.length === 0
+      ? undefined
+      : { OR: [{ projectId: null }, { projectId: { in: user.projectIds } }, { isPublic: true }] };
+
+  const [total, done, overdue, dueSoon, latestAnnouncement, upcomingMeetings, upcomingEvents] = await Promise.all([
+    db.task.count({ where: taskWhere }),
+    db.task.count({ where: { ...taskWhere, status: "DONE" } }),
+    db.task.count({ where: { ...taskWhere, status: { not: "DONE" }, deadline: { lt: new Date() } } }),
+    db.task.findMany({
+      where: { ...taskWhere, status: { not: "DONE" } },
+      include: { project: true },
+      orderBy: { deadline: "asc" },
+      take: 4,
+    }),
+    db.announcement.findFirst({
+      where: {
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    // กำหนดการที่จะถึง (requested): upcoming meetings + schedule events,
+    // merged and trimmed so the home page isn't a blank slate.
+    db.meeting.findMany({
+      where: { meetingAt: { gt: new Date() } },
+      include: { departments: { select: { departmentId: true } } },
+      orderBy: { meetingAt: "asc" },
+      take: 6,
+    }),
+    db.scheduleEvent.findMany({
+      where: { startTime: { gt: new Date() } },
+      orderBy: { startTime: "asc" },
+      take: 6,
+    }),
+  ]);
+
+  const dueSoonTasks = dueSoon.filter((t) => canViewTask(user, { projectId: t.projectId, isPublic: t.isPublic }));
+
+  type UpcomingItem = { key: string; kind: "meeting" | "event"; at: Date; title: string; location: string | null; visible: boolean };
+  const upcoming: UpcomingItem[] = [
+    ...upcomingMeetings.map(
+      (m): UpcomingItem => ({
+        key: m.id,
+        kind: "meeting",
+        at: m.meetingAt,
+        title: m.title,
+        location: m.location,
+        visible: canViewMeeting(user, m.scope, m.departments.map((d) => d.departmentId)),
+      }),
+    ),
+    ...upcomingEvents.map(
+      (e): UpcomingItem => ({
+        key: e.id,
+        kind: "event",
+        at: e.startTime,
+        title: e.title,
+        location: e.location,
+        visible: true,
+      }),
+    ),
+  ]
+    .filter((i) => i.visible)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, 5);
+
+  return (
+    <div className="app-page xl:grid xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.85fr)] xl:items-start xl:gap-x-6">
+      <div className="xl:col-span-2">
+        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">
+          {t("สวัสดี", "Hi")}, {displayName({ name: session.user.name ?? "", nickname: session.user.nickname })}
+        </h1>
+        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-app-surface-2 px-3 py-1.5 text-xs font-bold text-app-text-sub">
+          <Icon name="badge" size={15} />
+          {t(...(ORG_ROLE_LABEL[session.user.orgRole] ?? [session.user.orgRole, session.user.orgRole]))}
+        </div>
+      </div>
+
+      {latestAnnouncement && (
+        <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-app-accent/20 bg-app-accent-soft p-3.5 xl:col-span-2">
+          <span className="text-xl">📣</span>
+          <div className="flex-1">
+            <p className="text-[13px] font-semibold leading-snug text-app-text">{latestAnnouncement.text}</p>
+            {latestAnnouncement.fileUrl && (
+              <a
+                href={`/api/announcement-files/${latestAnnouncement.id}`}
+                className="mt-1 inline-flex items-center gap-1 rounded-lg bg-app-surface px-2 py-1 text-[11px] font-bold text-app-accent"
+              >
+                <Icon name="attach_file" size={13} />
+                {t("ไฟล์แนบ", "Attachment")}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-[18px] grid grid-cols-3 gap-2.5 xl:col-start-1">
+        <div className="rounded-2xl border border-app-border bg-app-surface p-3.5 text-center shadow-sm">
+          <p className="text-[22px] font-extrabold text-app-text">{total}</p>
+          <p className="mt-0.5 text-[11px] font-semibold text-app-text-sub">{t("งานทั้งหมด", "Total tasks")}</p>
+        </div>
+        <div className="rounded-2xl border border-app-success/10 bg-app-success-soft p-3.5 text-center">
+          <p className="text-[22px] font-extrabold text-app-success">{done}</p>
+          <p className="mt-0.5 text-[11px] font-semibold text-app-success">{t("เสร็จแล้ว", "Done")}</p>
+        </div>
+        <div className="rounded-2xl border border-app-danger/10 bg-app-danger-soft p-3.5 text-center">
+          <p className="text-[22px] font-extrabold text-app-danger">{overdue}</p>
+          <p className="mt-0.5 text-[11px] font-semibold text-app-danger">{t("เลยกำหนด", "Overdue")}</p>
+        </div>
+      </div>
+
+      <section className="mt-[22px] xl:col-start-1">
+        <p className="mb-2.5 text-[13px] font-bold text-app-text-sub">{t("กำหนดการที่จะถึง", "Coming up")}</p>
+        <div className="grid gap-2 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+        {upcoming.map((item) => (
+          <Link
+            key={item.key}
+            href={item.kind === "meeting" ? "/meetings" : "/schedule"}
+            className="hover-lift flex items-center gap-3 rounded-2xl bg-app-surface px-3.5 py-3"
+          >
+            <span
+              className={`flex h-9 w-9 flex-shrink-0 flex-col items-center justify-center rounded-xl ${
+                item.kind === "meeting" ? "bg-app-success-soft text-app-success" : "bg-app-accent-soft text-app-accent"
+              }`}
+            >
+              <span className="text-[13px] font-extrabold leading-none">{item.at.getDate()}</span>
+              <span className="mt-0.5 text-[9px] font-bold leading-none">
+                {item.at.toLocaleDateString(locale === "en" ? "en-US" : "th-TH", { month: "short" })}
+              </span>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-app-text">{item.title}</p>
+              <p className="mt-0.5 text-xs text-app-text-sub">
+                {item.kind === "meeting" ? t("ประชุม", "Meeting") : t("กำหนดการ", "Schedule")} ·{" "}
+                {item.at.toLocaleString(locale === "en" ? "en-US" : "th-TH", { timeStyle: "short" })}
+                {item.location ? ` · ${item.location}` : ""}
+              </p>
+            </div>
+            <Icon
+              name={item.kind === "meeting" ? "groups" : "event"}
+              size={20}
+              className={item.kind === "meeting" ? "text-app-success" : "text-app-accent"}
+            />
+          </Link>
+        ))}
+        {upcoming.length === 0 && (
+          <p className="text-xs text-app-text-sub">{t("ไม่มีประชุมหรือกำหนดการที่จะถึง", "No upcoming meetings or schedule items")}</p>
+        )}
+        </div>
+      </section>
+
+      <section className="mt-[22px] xl:col-start-1">
+        <p className="mb-2.5 text-[13px] font-bold text-app-text-sub">{t("ใกล้ครบกำหนด", "Coming due")}</p>
+        <div className="grid gap-2 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+        {dueSoonTasks.map((task) => {
+          const badge = deadlineBadge(task.deadline, t);
+          return (
+            <Link
+              key={task.id}
+              href={`/tasks/${task.id}`}
+              className="hover-lift flex items-center gap-3 rounded-2xl bg-app-surface px-3.5 py-3"
+            >
+              <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full bg-app-accent" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-app-text">{task.title}</p>
+                <p className="mt-0.5 text-xs text-app-text-sub">
+                  {task.project?.name ?? t("ทุกฝ่าย", "All departments")}
+                </p>
+              </div>
+              <span className={`flex-shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}>
+                {badge.label}
+              </span>
+            </Link>
+          );
+        })}
+        {dueSoonTasks.length === 0 && <p className="text-sm text-app-text-sub">{t("ไม่มีงานใกล้ครบกำหนด", "No tasks coming due")}</p>}
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,99 @@
+import { auth } from "@/auth";
+import { db } from "@/lib/db";
+import { createHelpRequest } from "../actions";
+import { SubmitButton } from "@/components/submit-button";
+import { getT } from "@/lib/i18n";
+
+const ERROR_MESSAGES: Record<string, [string, string]> = {
+  missing: ["กรุณาใส่หัวข้อและเลือกฝ่ายเป้าหมาย", "Please add a title and choose a target department"],
+};
+
+export default async function NewRequestPage({ searchParams }: PageProps<"/requests/new">) {
+  const { error } = await searchParams;
+  const session = await auth();
+  if (!session) return null;
+  const { t } = await getT();
+  const errorMessage = typeof error === "string" ? ERROR_MESSAGES[error] : null;
+
+  const [departments, projects] = await Promise.all([
+    db.department.findMany({ orderBy: { name: "asc" } }),
+    db.project.findMany({ orderBy: { name: "asc" } }),
+  ]);
+
+  return (
+    <div className="app-page">
+      <h1 className="text-page-title text-app-text">{t("เปิดคำขอ / แจ้งปัญหาใหม่", "New request / issue")}</h1>
+
+      {errorMessage && (
+        <p className="mt-3 rounded-xl bg-app-danger-soft px-4 py-2.5 text-sm font-bold text-app-danger ring-1 ring-app-danger">{t(...errorMessage)}</p>
+      )}
+
+      <form action={createHelpRequest} className="mt-4 flex max-w-2xl flex-col gap-3 rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm lg:p-6">
+        <div>
+          <label className="text-xs font-bold text-app-text-sub">{t("ประเภท", "Type")}</label>
+          <div className="mt-1 flex gap-2">
+            <label className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-app-border bg-app-bg py-2.5 text-sm font-bold text-app-text has-[:checked]:border-app-accent has-[:checked]:bg-app-accent-soft has-[:checked]:text-app-accent">
+              <input type="radio" name="kind" value="REQUEST" defaultChecked className="sr-only" />
+              📨 {t("ขอความช่วยเหลือ", "Request")}
+            </label>
+            <label className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-app-border bg-app-bg py-2.5 text-sm font-bold text-app-text has-[:checked]:border-app-danger has-[:checked]:bg-app-danger-soft has-[:checked]:text-app-danger">
+              <input type="radio" name="kind" value="ISSUE" className="sr-only" />
+              🚩 {t("แจ้งปัญหา", "Issue")}
+            </label>
+          </div>
+        </div>
+
+        <input
+          type="text"
+          name="title"
+          placeholder={t("หัวข้อ", "Title")}
+          required
+          className="rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
+        />
+        <textarea
+          name="description"
+          placeholder={t("รายละเอียด (ไม่บังคับ)", "Details (optional)")}
+          rows={4}
+          className="rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
+        />
+
+        <div>
+          <label className="text-xs font-bold text-app-text-sub">{t("ฝ่ายเป้าหมาย *", "Target department *")}</label>
+          <select
+            name="targetDepartmentId"
+            required
+            className="mt-1 w-full rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
+          >
+            <option value="" disabled selected>
+              {t("เลือกฝ่าย", "Choose a department")}
+            </option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-app-text-sub">{t("เกี่ยวกับโปรเจกต์ (ไม่บังคับ)", "Related project (optional)")}</label>
+          <select
+            name="targetProjectId"
+            className="mt-1 w-full rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
+          >
+            <option value="">{t("ไม่ระบุ", "None")}</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <SubmitButton pendingText={t("กำลังส่ง...", "Sending...")} className="self-start rounded-xl bg-app-accent px-4 py-2.5 text-sm font-bold text-app-accent-text">
+          {t("ส่งคำขอ", "Send")}
+        </SubmitButton>
+      </form>
+    </div>
+  );
+}

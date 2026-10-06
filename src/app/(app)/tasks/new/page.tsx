@@ -41,22 +41,27 @@ export default async function NewTaskPage({ searchParams }: PageProps<"/tasks/ne
       )}
 
       <form action={createTask} className="mt-4 flex max-w-3xl flex-col gap-3 rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm lg:p-6">
+        <label htmlFor="task-title" className="text-xs font-bold text-app-text-sub">{t("ชื่องาน *", "Task title *")}</label>
         <input
+          id="task-title"
           type="text"
           name="title"
           placeholder={t("ชื่องาน", "Task title")}
           required
           className="rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
         />
+        <label htmlFor="task-description" className="text-xs font-bold text-app-text-sub">{t("รายละเอียด (ไม่บังคับ)", "Details (optional)")}</label>
         <textarea
+          id="task-description"
           name="description"
           placeholder={t("รายละเอียด (ไม่บังคับ)", "Details (optional)")}
           className="rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
         />
         <DateTimeField name="deadline" label={t("กำหนดส่ง", "Due date")} optional />
         <div>
-          <label className="text-xs font-bold text-app-text-sub">{t("โปรเจกต์ *", "Project *")}</label>
+          <label htmlFor="task-project" className="text-xs font-bold text-app-text-sub">{t("โปรเจกต์ *", "Project *")}</label>
           <select
+            id="task-project"
             name="projectId"
             required
             defaultValue={preselect}

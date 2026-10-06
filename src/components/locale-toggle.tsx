@@ -19,7 +19,7 @@ export function LocaleToggle() {
       type="button"
       onClick={toggle}
       aria-label={locale === "th" ? "Switch to English" : "เปลี่ยนเป็นภาษาไทย"}
-      className="flex h-9 items-center gap-1 rounded-full bg-app-surface-2 px-2.5 text-[11px] font-extrabold text-app-text ring-1 ring-app-border"
+      className="locale-toggle flex h-9 items-center gap-1 rounded-full bg-app-surface-2 px-2.5 text-[11px] font-extrabold text-app-text ring-1 ring-app-border"
     >
       <span className={locale === "th" ? "text-app-accent" : "text-app-text-sub"}>ไทย</span>
       <span className="text-app-text-sub">/</span>

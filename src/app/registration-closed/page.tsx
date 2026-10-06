@@ -14,8 +14,8 @@ export default async function RegistrationClosedPage() {
       <h1 className="text-xl font-bold text-app-text lg:text-2xl">{t("ปิดรับสมัครแล้ว", "Registration is closed")}</h1>
       <p className="mx-auto mt-3 max-w-sm text-sm text-app-text-sub">
         {t(
-          "ขณะนี้ปิดรับสมัคร staff แล้ว กรุณาติดต่อ admin ค่ายเพื่อขอเข้าฝ่ายโดยตรง",
-          "Staff registration is currently closed. Please contact the camp president directly to join a department.",
+          "ขณะนี้ปิดรับสมาชิกแล้ว กรุณาติดต่อผู้ดูแล NaCl เพื่อขอเข้าฝ่าย",
+          "Registration is closed. Please contact a NaCl administrator to join a department.",
         )}
       </p>
       </section>

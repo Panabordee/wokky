@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import { db } from "@/lib/db";
 import { isRegistrationOpen } from "@/lib/registration";
-import { findRosterEntry, isYearHeadName, ensureDepartments } from "@/lib/lab-roster";
+import { signInLabMember } from "@/lib/lab-sign-in";
 import type { OrgRole, YearLevel } from "@prisma/client";
 
 // Kept as an env var (not hardcoded) so a fork of this repo can allow a
@@ -82,91 +82,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async signIn({ profile }) {
-      const email = profile?.email ?? "";
-      const existing = await db.user.findUnique({ where: { email } });
-      // Normal gate is the org email pattern — EXCEPT an admin can already
-      // pre-register an arbitrary email via "เพิ่มผู้ใช้ด้วยอีเมล" in the
-      // admin panel; that row's mere existence IS the granted exception,
-      // regardless of domain, so it must bypass the regex here too.
-      if (!ALLOWED_EMAIL_REGEX.test(email) && !existing) return false;
-
-      // `googleSub` (DB column name, unchanged from the main branch's schema
-      // to keep this diff mergeable) now holds the OIDC `sub` claim from
-      // authentik instead of Google's — same purpose either way: a stable,
-      // provider-issued id for this account.
-      const oidcSub = profile?.sub ?? "";
-      if (existing?.deletedAt) {
-        // Soft-deleted account: row kept for history, but signing in is not
-        // allowed until an admin restores it.
-        return false;
-      }
-      if (existing) {
-        const emailLocalPart = email.split("@")[0];
-        await db.user.update({
-          where: { email },
-          data: {
-            name: profile?.name ?? existing.name,
-            // Don't clobber a custom-uploaded avatar with the IdP's photo on
-            // every re-login — only fill it in if nothing's set yet.
-            avatarUrl: existing.avatarUrl ?? profile?.picture,
-            googleSub: oidcSub,
-            // Backfill for accounts created before studentId derivation
-            // existed (or while it was briefly missing) — never overwrite
-            // one that's already set.
-            studentId: existing.studentId ?? (/^\d+$/.test(emailLocalPart) ? emailLocalPart : null),
-          },
-        });
-        return true;
-      }
-
-      // Lab variant: no self-registration, no admin /bind — department(s),
-      // year, and year-head-→-admin status all come from the hardcoded
-      // roster (src/lib/lab-roster.ts), looked up by the authentik `name`
-      // claim. This only runs at account creation; an admin can freely
-      // change any of it afterward from /admin without it being reset on
-      // next login (unlike the year-head→PRESIDENT self-heal in the jwt
-      // callback below, which is deliberately sticky).
-      const name = profile?.name ?? email;
-      const roster = findRosterEntry(name);
-
-      // With PRESIDENT_EMAIL set, that account is also forced PRESIDENT.
-      // Without it (and not a roster year-head), the very first account
-      // ever to sign in becomes PRESIDENT as a bootstrap safety net so the
-      // app is never totally unadministrable.
-      const userCount = await db.user.count();
-      const isPresident =
-        isYearHeadName(name) || (PRESIDENT_EMAILS.length > 0 ? isPresidentEmail(email) : userCount === 0);
-
-      // Student id: still the local part of the email, same as the old
-      // KMITL-specific logic — but only when it actually looks like one
-      // (all digits), since ALLOWED_EMAIL_REGEX is wide open now and not
-      // every authentik account's email will follow that shape.
-      const emailLocalPart = email.split("@")[0];
-      const studentId = /^\d+$/.test(emailLocalPart) ? emailLocalPart : null;
-
-      const newUser = await db.user.create({
-        data: {
-          email,
-          googleSub: oidcSub,
-          name,
-          avatarUrl: profile?.picture,
-          studentId,
-          orgRole: isPresident ? "PRESIDENT" : "MEMBER",
-          yearLevel: roster?.year ?? null,
-        },
-      });
-
-      if (roster && roster.departments.length > 0) {
-        await ensureDepartments();
-        const departments = await db.department.findMany({ where: { name: { in: roster.departments } } });
-        if (departments.length < roster.departments.length) {
-          console.warn(`[auth] roster department name(s) not found in DB for ${name}:`, roster.departments);
-        }
-        await db.userDepartment.createMany({
-          data: departments.map((d, i) => ({ userId: newUser.id, departmentId: d.id, isPrimary: i === 0 })),
-        });
-      }
-      return true;
+      const email = (profile?.email ?? "").trim().toLowerCase();
+      return signInLabMember({
+        email,
+        sub: profile?.sub ?? "",
+        name: profile?.name ?? "",
+        picture: profile?.picture,
+      }, isPresidentEmail(email));
     },
     async jwt({ token }) {
       if (!token.email) return token;
@@ -175,7 +97,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // re-login — this app is small/low-traffic enough that the extra
       // query per session check is a fine trade-off for correctness.
       const dbUser = await db.user.findUnique({
-        where: { email: token.email },
+        where: { email: token.email.toLowerCase() },
         // Ordered so index 0 is always the primary department — code
         // elsewhere (e.g. the home page's check-in filter) reads
         // departmentIds[0] assuming that.
@@ -189,7 +111,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // year-head always reads back as PRESIDENT (and nobody else does,
         // if they were ever manually promoted then later removed from
         // either list) while whichever mechanism applies stays active.
-        const isLockedPresident = isPresidentEmail(dbUser.email) || isYearHeadName(dbUser.name);
+        const isLockedPresident = isPresidentEmail(dbUser.email);
         const orgRole = isLockedPresident
           ? "PRESIDENT"
           : dbUser.orgRole === "PRESIDENT"

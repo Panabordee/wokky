@@ -161,7 +161,7 @@ export async function addUser(formData: FormData) {
 
   const yearLevelRaw = String(formData.get("yearLevel") ?? "");
   const yearLevel: YearLevel | null =
-    yearLevelRaw === "YEAR_1" || yearLevelRaw === "YEAR_2" || yearLevelRaw === "YEAR_3"
+    yearLevelRaw === "YEAR_1" || yearLevelRaw === "YEAR_2" || yearLevelRaw === "YEAR_3" || yearLevelRaw === "YEAR_4"
       ? (yearLevelRaw as YearLevel)
       : deriveYearLevel(email.split("@")[0]);
 

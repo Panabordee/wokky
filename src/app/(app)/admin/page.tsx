@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { canAnnounce, canManageDepartments, canManageUsers } from "@/lib/permissions";
-import { isRegistrationOpen } from "@/lib/registration";
 import { displayName } from "@/lib/display-name";
 import { Icon } from "@/components/icon";
 import { ConfirmSubmit } from "@/components/confirm-submit";
@@ -16,11 +15,9 @@ import {
   hardDeleteUser,
   updateUser,
   removeDepartment,
-  toggleRegistration,
 } from "./user-actions";
 import { deleteAnnouncement, editAnnouncement } from "./announcement-actions";
 import { DateTimeField } from "@/components/date-time-field";
-import { ToggleSwitch } from "@/components/toggle-switch";
 import { SuccessToast } from "@/components/success-toast";
 import { SubmitButton } from "@/components/submit-button";
 import { EditSummary } from "@/components/edit-toggle";
@@ -45,6 +42,7 @@ const YEAR_LABEL: Record<string, [string, string]> = {
   YEAR_1: ["ปี 1", "Year 1"],
   YEAR_2: ["ปี 2", "Year 2"],
   YEAR_3: ["ปี 3", "Year 3"],
+  YEAR_4: ["ปี 4", "Year 4"],
 };
 
 
@@ -329,13 +327,13 @@ const ADD_USER_ERRORS: Record<string, [string, string]> = {
 
 async function UsersTab({ error, query }: { error?: string | null; query?: string }) {
   const { t, locale } = await getT();
-  const [allUsers, departments, registrationOpen] = await Promise.all([
+  const [allUsers, departments, unlinkedMembers] = await Promise.all([
     db.user.findMany({
       include: { departments: { include: { department: true } } },
       orderBy: { createdAt: "asc" },
     }),
     db.department.findMany({ orderBy: { name: "asc" } }),
-    isRegistrationOpen(),
+    db.labRosterMember.findMany({ where: { userId: null }, orderBy: [{ yearLevel: "asc" }, { name: "asc" }] }),
   ]);
   const q = (query ?? "").trim().toLowerCase();
   const deletedUsers = allUsers.filter((u) => u.deletedAt);
@@ -354,28 +352,10 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
 
   return (
     <div className="mt-4">
-      <div className="flex items-center justify-between rounded-2xl bg-app-surface px-3.5 py-3">
-        <p className="text-sm text-app-text">
-          {t("สถานะรับสมัคร", "Registration status")}:{" "}
-          <span className={`font-bold ${registrationOpen ? "text-app-success" : "text-app-danger"}`}>
-            {registrationOpen ? t("เปิดรับ", "Open") : t("ปิดรับแล้ว", "Closed")}
-          </span>
-        </p>
-        <div className="flex items-center gap-2">
-          <a
-            href="/api/export?what=users"
-            className="rounded-full bg-app-surface-2 px-3.5 py-1.5 text-xs font-bold text-app-text ring-1 ring-app-border"
-          >
-            {t("Export รายชื่อ", "Export user list")}
-          </a>
-          <form action={toggleRegistration}>
-            <input type="hidden" name="isOpen" value={(!registrationOpen).toString()} />
-            <ToggleSwitch checked={registrationOpen} label={registrationOpen ? t("เปิดรับสมัคร", "Registration open") : t("ปิดรับสมัคร", "Registration closed")} />
-            <SuccessToast text={registrationOpen ? t("เปิดรับสมัครแล้ว", "Registration opened") : t("ปิดรับสมัครแล้ว", "Registration closed")} />
-          </form>
-        </div>
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-app-surface px-3.5 py-3">
+        <p className="text-sm font-bold text-app-text">{t("สมาชิก NaCl", "NaCl members")}</p>
+        <a href="/api/export?what=users" className="rounded-full bg-app-surface-2 px-3.5 py-1.5 text-xs font-bold text-app-text ring-1 ring-app-border">{t("Export รายชื่อ", "Export user list")}</a>
       </div>
-
       {errorMessage && (
         <p className="mt-3 rounded-xl bg-app-danger-soft px-4 py-2.5 text-sm font-bold text-app-danger ring-1 ring-app-danger">
           {t(...errorMessage)}
@@ -383,13 +363,13 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
       )}
 
       {/* Pre-register a user by email: role/dept can be set before the
-          person's first Google sign-in completes the account. */}
+          person's first Authentik sign-in completes the account. */}
       <form action={addUser} className="mt-3 flex flex-col gap-2 rounded-2xl border border-app-border bg-app-surface px-4 py-3.5 shadow-sm">
         <p className="text-xs font-bold text-app-text-sub">{t("เพิ่มผู้ใช้ด้วยอีเมล (ก่อนเข้าสู่ระบบครั้งแรก)", "Add a user by email (before their first sign-in)")}</p>
         <p className="text-[10px] text-app-text-sub">
           {t(
-            "ใส่อีเมลนอกโดเมนที่อนุญาตปกติได้ — เพิ่มที่นี่ = อนุญาตเป็นกรณีพิเศษให้อีเมลนั้นล็อกอินได้",
-            "You can enter an email outside the normally allowed domain — adding it here specially allows that email to sign in.",
+            "ใช้อีเมลเดียวกับบัญชี Authentik",
+            "Use the email from their Authentik account.",
           )}
         </p>
         <div className="flex flex-wrap items-end gap-2">
@@ -427,6 +407,7 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
               <option value="YEAR_1">{t("ปี 1", "Year 1")}</option>
               <option value="YEAR_2">{t("ปี 2", "Year 2")}</option>
               <option value="YEAR_3">{t("ปี 3", "Year 3")}</option>
+              <option value="YEAR_4">{t("ปี 4", "Year 4")}</option>
             </select>
           </label>
           <SubmitButton pendingText={t("กำลังเพิ่ม...", "Adding...")} className="h-[38px] rounded-xl bg-app-accent px-4 text-xs font-bold text-app-accent-text">
@@ -454,6 +435,18 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
 
       <p className="mt-2 px-1 text-[11px] font-bold text-app-text-sub">{t(`ผู้ใช้ ${users.length} คน`, `${users.length} users`)}</p>
 
+      {unlinkedMembers.length > 0 && <details className="mt-4 rounded-2xl border border-app-border bg-app-surface p-4">
+        <summary className="cursor-pointer text-sm font-bold text-app-text">{t(`สมาชิกที่ยังไม่เข้าสู่ระบบ (${unlinkedMembers.length})`, `Not signed in yet (${unlinkedMembers.length})`)}</summary>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {unlinkedMembers.filter(member => !q || [member.name, member.thaiName, member.nickname, ...member.departmentNames].some(value => value.toLowerCase().includes(q))).map(member => <div key={member.id} className="rounded-xl bg-app-surface-2 p-3">
+            <div className="flex items-center justify-between gap-3"><p className="text-sm font-bold text-app-text">{member.thaiName} ({member.nickname})</p><span className="text-xs font-semibold text-app-accent">{member.orgRole === "MEMBER" ? t("สมาชิก", "Member") : "Admin"}</span></div>
+            <p className="mt-1 text-xs text-app-text-sub">{member.name}</p>
+            <p className="mt-1 text-xs text-app-text-sub">{t(...YEAR_LABEL[member.yearLevel])}{member.isYearHead ? t(" · หัวหน้าชั้นปี", " · Year head") : ""}{member.isLabHead ? t(" · หัวหน้าห้องวิจัย", " · Lab head") : ""}</p>
+            <p className="mt-1 text-xs text-app-text-sub">{member.departmentNames.join(" · ") || t("ยังไม่มีฝ่าย", "No department")}</p>
+          </div>)}
+        </div>
+      </details>}
+
       {deletedUsers.length > 0 && (
         <details className="group mt-2">
           <summary className="flex cursor-pointer select-none list-none items-center justify-between rounded-2xl bg-app-surface-2 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
@@ -470,7 +463,7 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
             {deletedUsers.map((u) => (
               <div key={u.id} className="flex items-center gap-2.5 rounded-2xl bg-app-surface px-3.5 py-3 opacity-80">
                 <div className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-app-surface-2 grayscale">
-                  <Image src="/duck.jpg" alt="" width={32} height={32} className="h-full w-full object-cover" />
+                  <Image src="/brand/pengu-avatar.png" alt="" width={32} height={32} className="h-full w-full object-cover" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-bold text-app-text">
@@ -515,7 +508,7 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
               <summary className="flex cursor-pointer select-none list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden">
                 <div className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-app-surface-2">
                   <Image
-                    src={u.avatarUrl ? `/api/avatars/${u.id}` : "/duck.jpg"}
+                    src={u.avatarUrl ? `/api/avatars/${u.id}` : "/brand/pengu-avatar.png"}
                     alt=""
                     width={32}
                     height={32}

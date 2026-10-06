@@ -101,17 +101,22 @@ export async function decideJoinRequest(formData: FormData) {
     throw new Error("Forbidden: only the project lead or an admin can decide join requests");
   }
 
-  await db.projectJoinRequest.update({
-    where: { id: requestId },
-    data: { status: decision === "approve" ? "APPROVED" : "REJECTED", decidedAt: new Date(), decidedById: session.user.id },
-  });
-  if (decision === "approve") {
-    await db.projectMember.upsert({
-      where: { projectId_userId: { projectId: request.projectId, userId: request.userId } },
-      update: {},
-      create: { projectId: request.projectId, userId: request.userId, role: "MEMBER" },
+  const decided = await db.$transaction(async (tx) => {
+    const result = await tx.projectJoinRequest.updateMany({
+      where: { id: requestId, status: "PENDING" },
+      data: { status: decision === "approve" ? "APPROVED" : "REJECTED", decidedAt: new Date(), decidedById: session.user.id },
     });
-  }
+    if (!result.count) return false;
+    if (decision === "approve") {
+      await tx.projectMember.upsert({
+        where: { projectId_userId: { projectId: request.projectId, userId: request.userId } },
+        update: {},
+        create: { projectId: request.projectId, userId: request.userId, role: "MEMBER" },
+      });
+    }
+    return true;
+  });
+  if (!decided) return;
   revalidatePath(`/projects/${request.projectId}`);
   emit("project");
   await logActivity("project.join_decide", decision, request.projectId);

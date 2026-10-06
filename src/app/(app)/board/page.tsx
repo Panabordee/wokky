@@ -46,7 +46,7 @@ export default async function CentralBoardPage({ searchParams }: PageProps<"/boa
   return (
     <div className="app-page">
       <details className="group" open={errorMessage ? true : undefined}>
-        <summary className="flex cursor-pointer select-none list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+        <summary aria-label={t("เปิดฟอร์มอัปโหลดไฟล์กลาง", "Open central file upload form")} className="flex cursor-pointer select-none list-none items-center justify-between rounded-2xl px-3 py-2 transition-colors hover:bg-app-surface-2 [&::-webkit-details-marker]:hidden">
           <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("ไฟล์และข้อมูล", "Files & Info")}</h1>
           <span
             className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-app-accent text-app-accent-text"
@@ -111,15 +111,15 @@ export default async function CentralBoardPage({ searchParams }: PageProps<"/boa
       </form>
 
 
-      <div className="mt-3.5 flex gap-1 overflow-x-auto rounded-full bg-app-surface-2 p-0.5 lg:w-fit">
-        <span className="flex-shrink-0 rounded-full bg-app-surface px-3.5 py-2 text-center text-xs font-bold text-app-text">
+      <div className="worky-board-departments mt-3.5 flex gap-1 rounded-2xl bg-app-surface-2 p-1 lg:w-fit">
+        <span aria-current="page" className="flex-shrink-0 rounded-xl bg-app-surface px-3.5 py-2 text-center text-xs font-bold text-app-text">
           {t("ไฟล์กลาง", "Central files")}
         </span>
         {myDepartments.map((d) => (
           <Link
             key={d.id}
             href={`/board/${d.id}`}
-            className="flex-shrink-0 rounded-full px-3.5 py-2 text-center text-xs font-bold text-app-text-sub"
+            className="flex-shrink-0 rounded-xl px-3.5 py-2 text-center text-xs font-bold text-app-text-sub transition-colors hover:bg-app-surface hover:text-app-text"
           >
             {d.name}
           </Link>

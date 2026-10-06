@@ -11,6 +11,7 @@ import { SuccessToast } from "@/components/success-toast";
 import { SubmitButton } from "@/components/submit-button";
 import { EditSummary } from "@/components/edit-toggle";
 import { getT } from "@/lib/i18n";
+import { calendarDayKey } from "@/lib/calendar-day-key";
 
 const ERROR_MESSAGES: Record<string, [string, string]> = {
   past: ["ไม่สามารถสร้างหรือแก้ไขกำหนดการย้อนหลังได้", "Can't create or edit a schedule item in the past"],
@@ -79,9 +80,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
   // เลือกดูเฉพาะวัน: ?day=YYYY-MM-DD → โชว์เฉพาะกิจกรรมของวันนั้น
   const dayFiltered = dayFilter
     ? events.filter((e) => {
-        const d = new Date(e.startTime);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        return key === dayFilter;
+        return calendarDayKey(e.startTime) === dayFilter;
       })
     : events;
 
@@ -90,6 +89,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
   // Server component renders per-request — wall-clock is stable here
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
+  const todayKey = calendarDayKey(new Date(now));
   const active = dayFiltered.filter((e) => !e.endTime || e.endTime.getTime() > now);
   const finished = dayFiltered.filter((e) => e.endTime !== null && e.endTime.getTime() <= now);
 
@@ -106,10 +106,11 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
   return (
     <div className="app-page">
       <div className="app-page-header">
-        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("กำหนดการวันงาน", "Camp day schedule")}</h1>
+        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("กำหนดการ", "Schedule")}</h1>
         {canManage && (
           <Link
             href="/schedule/new"
+            aria-label={t("เพิ่มกำหนดการ", "Add schedule item")}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-app-accent text-app-accent-text"
           >
             <Icon name="add" size={22} />
@@ -128,7 +129,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
         <Link href="/schedule" className={`flex-shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[11px] font-bold ${!dayFilter ? "border-app-accent bg-app-accent text-app-accent-text" : "border-app-border bg-app-surface text-app-text"}`}>
           {t("ทั้งหมด", "All")}
         </Link>
-        <Link href={`/schedule?day=${new Date().toISOString().slice(0, 10)}`} className={`flex-shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[11px] font-bold ${dayFilter === new Date().toISOString().slice(0, 10) ? "border-app-accent bg-app-accent text-app-accent-text" : "border-app-border bg-app-surface text-app-text"}`}>
+        <Link href={`/schedule?day=${todayKey}`} className={`flex-shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[11px] font-bold ${dayFilter === todayKey ? "border-app-accent bg-app-accent text-app-accent-text" : "border-app-border bg-app-surface text-app-text"}`}>
           {t("วันนี้", "Today")}
         </Link>
         <form action="/schedule" className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-surface px-3 py-1">
@@ -136,6 +137,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
           <input
             type="date"
             name="day"
+            aria-label={t("เลือกวันที่", "Choose date")}
             defaultValue={dayFilter ?? ""}
             className="bg-transparent text-[11px] font-bold text-app-text outline-none"
           />

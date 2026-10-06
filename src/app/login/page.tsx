@@ -1,46 +1,39 @@
 import Image from "next/image";
 import { signIn } from "@/auth";
 import { SubmitButton } from "@/components/submit-button";
-import { LoginHelp } from "@/components/login-help";
 import { getT } from "@/lib/i18n";
+import { PenguMascot, PenguScene, WorkyLoginScene, WorkyCloudSwitch } from "@/components/pengu-mascot";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;
-  const deleted = error === "deleted" || error === "AccessDenied";
   const { t } = await getT();
-
+  const authConfigured = Boolean(process.env.AUTHENTIK_ISSUER && process.env.AUTHENTIK_CLIENT_ID && process.env.AUTHENTIK_CLIENT_SECRET);
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-app-bg px-4 py-10 text-center">
-      <section className="flex w-full max-w-md flex-col items-center gap-5 rounded-[32px] border border-app-border bg-app-surface p-8 shadow-xl lg:p-10">
-        <div className="flex h-[84px] w-[84px] animate-[waddle_2.4s_ease-in-out_infinite] items-center justify-center overflow-hidden rounded-[28px] bg-app-accent-soft ring-1 ring-app-border">
-          <Image src="/duck.jpg" alt="wokky" width={84} height={84} priority className="h-full w-full object-cover" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-app-text">wokky</h1>
-          <p className="mt-1.5 text-sm text-app-text-sub">{t("แล็บเวอร์ชัน (เข้าสู่ระบบผ่าน authentik)", "Lab variant (sign in via authentik)")}</p>
-        </div>
-        <form
-          action={async () => {
-            "use server";
-            await signIn("authentik", { redirectTo: "/" });
-          }}
-        >
-          <SubmitButton
-            pendingText={t("กำลังพาไป authentik...", "Taking you to authentik...")}
-            className="mt-3 flex items-center gap-2.5 rounded-full bg-app-accent px-6 py-3.5 text-[15px] font-bold text-app-accent-text shadow-sm hover:brightness-95"
-          >
-            {t("เข้าสู่ระบบด้วย authentik", "Sign in with authentik")}
+    <WorkyLoginScene>
+      <div className="worky-stardust" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--star-x": `${(i * 37 + 7) % 100}%`, "--star-y": `${(i * 23 + 11) % 100}%`, "--star-delay": `${-i * .8}s` } as React.CSSProperties} />)}</div>
+    <main className="pengu-entry">
+      <div className="worky-meteors" aria-hidden="true"><i /><i /><i /></div>
+      <header className="pengu-entry-brand"><Image src="/brand/nacl-fullname-blue.png" alt="NaCl — Network and Cloud Laboratory" width={242} height={50} className="pengu-nacl-logo" priority /></header>
+      <PenguScene>
+        <div className="worky-day-sky" aria-hidden="true" />
+        <div className="pengu-poster-word" aria-hidden="true"><span className="worky-first-word">wor<span className="worky-ky"><Image src="/brand/worky-network-sticker.png" alt="" width={180} height={180} className="worky-perched-penguin" unoptimized /><span className="worky-k-letter">k</span>y</span></span><span className="worky-second-word">worky</span></div>
+        <PenguMascot pose="face" label={t("เล่นกับเพนกวินหน้ากวน", "Play with the cheeky penguin")} />
+        <div className="pengu-entry-rest"><Image src="/brand/worky-writing.png" alt="" width={180} height={180} unoptimized /><span className="worky-bulb-glow" aria-hidden="true" /></div>
+      </PenguScene>
+      <div className="pengu-entry-divider">
+        <WorkyCloudSwitch label={t("สลับฉากกลางวัน / กลางคืน", "Switch day / night scene")} />
+      </div>
+      <div className="pengu-entry-action">
+        <h1 className="pengu-entry-title pengu-login-title">Login</h1>
+        {authConfigured ? <form action={async () => { "use server"; await signIn("authentik", { redirectTo: "/" }); }}>
+          <SubmitButton pendingText={t("กำลังเข้าสู่ระบบ…", "Signing in…")} className="pengu-entry-button">
+            {t("เข้าสู่ระบบด้วย authentik", "Continue with authentik")}<span className="worky-login-arrow" aria-hidden="true">↗</span>
           </SubmitButton>
-        </form>
-        {error && (
-          <p className="flex max-w-xs items-center gap-2 rounded-2xl bg-app-danger-soft px-4 py-2.5 text-[13px] font-semibold text-app-danger">
-            {deleted
-              ? t("บัญชีนี้ถูกลบออกจากระบบแล้ว — ติดต่อ admin หากต้องการกู้คืน", "This account has been removed — contact an admin to restore it")
-              : t("บัญชีนี้ไม่ได้รับอนุญาตเข้าใช้งาน", "This account is not authorized to sign in")}
-          </p>
-        )}
-      </section>
-      <LoginHelp />
+        </form> : <a href="https://pengu.snowballwy.com/login" className="pengu-entry-button">{t("เข้าสู่ระบบ Worky", "Sign in to Worky")}<span className="worky-login-arrow" aria-hidden="true">↗</span></a>}
+        {error && <p role="alert" className="mt-4 rounded-2xl bg-app-danger-soft p-4 text-sm text-app-danger">{error === "deleted" ? t("บัญชีถูกปิดใช้งาน ติดต่อ admin เพื่อกู้คืน", "Account disabled. Contact an admin to restore it.") : t("เข้าใช้งานไม่ได้ ตรวจสอบชื่อจริงใน authentik ให้ตรงกับรายชื่อสมาชิก หรือติดต่อ admin", "Sign-in denied. Check your authentik full name or contact an admin.")}</p>}
+        <div className="pengu-login-cloud"><div className="worky-server-scene"><Image src="/brand/worky-server.png" alt={t("แพนกวินดูแล server และ network", "Penguins looking after servers and networks")} width={500} height={500} className="worky-login-server" /><div className="worky-server-lights" aria-hidden="true"><i /><i /><i /></div></div></div>
+      </div>
     </main>
+    </WorkyLoginScene>
   );
 }

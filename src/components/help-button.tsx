@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/icon";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
@@ -9,19 +9,19 @@ import { useT } from "./locale-context";
 type Tab = "web" | "bot";
 
 const WEB_TIPS: [string, string][] = [
-  ["ล็อกอินด้วย Gmail มหาลัย", "Log in with your university Gmail"],
+  ["เข้าสู่ระบบด้วยบัญชี authentik ของ NaCl", "Sign in with your NaCl authentik account"],
+  ["โปรเจกต์: เลือกโปรเจกต์เพื่อดูงานและสมาชิก", "Projects: select a project to view its tasks and members"],
   ["หน้าแรก: สรุปงาน/นัดที่ใกล้ถึง", "Home: summary of tasks/upcoming events"],
   ["งาน: กดเปลี่ยนสถานะได้เลย", "Tasks: tap to change status directly"],
   ["ประชุม/กำหนดการ: ดูนัดที่จะถึง", "Meetings/Schedule: see what's coming up"],
 ];
 
 const BOT_TIPS: [string, string][] = [
-  ["/bind รหัส — ผูกกลุ่มนี้กับฝ่าย", "/bind code — link this group to a department"],
-  ["/งาน /ประชุม /กำหนดการ — ดูข้อมูลฝ่าย", "/งาน /ประชุม /กำหนดการ — view department info"],
-  ["/update — เปลี่ยนสถานะงาน", "/update — change a task's status"],
-  ["/issue — แจ้งปัญหางาน", "/issue — report a task issue"],
-  ["/add — เพิ่มงาน/ประชุม/กำหนดการ", "/add — add a task/meeting/schedule item"],
-  ["/help — ดูคำสั่งทั้งหมดในไลน์", "/help — see all commands in LINE"],
+  ["/link code:รหัส — เชื่อมบัญชีด้วยรหัสจากหน้าโปรไฟล์", "/link code:CODE — link your account using the code from your profile"],
+  ["/tasks project:ชื่อ — ดูงานของโปรเจกต์", "/tasks project:NAME — view project tasks"],
+  ["/meetings — ดูประชุมที่กำลังจะถึง", "/meetings — view upcoming meetings"],
+  ["/schedule — ดูปฏิทิน", "/schedule — view your calendar"],
+  ["/help — ดูคำสั่งทั้งหมด", "/help — view all commands"],
 ];
 
 // Plain trigger row — no state of its own. It used to toggle its own
@@ -38,8 +38,8 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="mt-3.5 flex w-full items-center gap-2.5 pt-3.5 text-sm font-bold text-app-text"
     >
-      <Image src="/duck.jpg" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-full object-cover" />
-      {t("วิธีใช้งาน (เป็ดสอนใช้)", "How to use (duck tutorial)")}
+      <Image src="/brand/pengu-avatar.png" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-full object-cover" />
+      {t("วิธีใช้งาน (เพนกวินสอนใช้)", "How to use (penguin guide)")}
     </button>
   );
 }
@@ -65,7 +65,7 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
     <>
       {feeding && (
         <Image
-          src="/duck.jpg"
+          src="/brand/pengu-avatar.png"
           alt=""
           width={48}
           height={48}
@@ -79,8 +79,8 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
           <div className="w-full max-w-md rounded-[22px] bg-app-surface p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Image src="/duck.jpg" alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
-                <h2 className="text-lg font-extrabold text-app-text">{t("เป็ดสอนใช้งานก๊าบ 🦆", "Duck's Guide, quack 🦆")}</h2>
+                <Image src="/brand/pengu-avatar.png" alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
+                <h2 className="text-lg font-extrabold text-app-text">{t("วิธีใช้ Worky", "Worky guide")}</h2>
               </div>
               <button type="button" onClick={onClose} aria-label={t("ปิด", "Close")} className="text-app-text-sub">
                 <Icon name="close" size={26} />
@@ -104,7 +104,7 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
                   tab === "bot" ? "bg-app-accent text-app-accent-text" : "bg-app-surface-2 text-app-text-sub"
                 }`}
               >
-                {t("วิธีใช้บอท (LINE)", "Using the bot (LINE)")}
+                {t("บอท Discord", "Discord bot")}
               </button>
             </div>
 
@@ -123,7 +123,7 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
               onClick={() => setFeeding(true)}
               className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-app-accent-soft py-2.5 text-sm font-bold text-app-accent disabled:opacity-50"
             >
-              {t("🌾 ให้อาหารเป็ด", "🌾 Feed the duck")}
+              {t("🌾 ให้อาหารเพนกวิน", "🌾 Feed the penguin")}
             </button>
           </div>
         </div>
@@ -133,14 +133,29 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
 }
 
 
-// เป็ดสอนใช้ แบบลอยขวาล่าง — ซ่อนได้ พอซ่อนจะเหลือแท็บ `<` ยื่นออกมาจาก
+const helpVisibilityEvent = "pengu-help-visibility";
+function subscribeHelpVisibility(listener: () => void) {
+  window.addEventListener("storage", listener);
+  window.addEventListener(helpVisibilityEvent, listener);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener(helpVisibilityEvent, listener);
+  };
+}
+function readHelpVisibility() { return localStorage.getItem("pengu-help-hidden") === "1"; }
+function serverHelpVisibility(): boolean | null { return null; }
+function setHelpVisibility(hidden: boolean) {
+  if (hidden) localStorage.setItem("pengu-help-hidden", "1");
+  else localStorage.removeItem("pengu-help-hidden");
+  window.dispatchEvent(new Event(helpVisibilityEvent));
+}
+
+// เพนกวินสอนใช้ แบบลอยขวาล่าง — ซ่อนได้ พอซ่อนจะเหลือแท็บ `<` ยื่นออกมาจาก
 // ขอบขวา (จำสถานะซ่อนไว้ใน localStorage ด้วย)
 export function FloatingDuckHelp({ onOpen }: { onOpen: () => void }) {
   const t = useT();
-  // Lazy init อ่าน localStorage รอบเดียวตอน mount — ไม่ต้อง setState ใน effect
-  const [hidden, setHidden] = useState<boolean | null>(() =>
-    typeof window !== "undefined" ? localStorage.getItem("checkped-help-hidden") === "1" : null,
-  );
+  // Hydration starts with the server snapshot before reading browser storage.
+  const hidden = useSyncExternalStore(subscribeHelpVisibility, readHelpVisibility, serverHelpVisibility);
   // ลากย้ายตำแหน่งได้ — pos เป็นมุมซ้ายบนของเป็ด (null = ใช้ตำแหน่ง default
   // ขวาล่าง ผ่าน class); ลากแล้วจับกับขอบจอไม่ให้หลุด
   const duckRef = useRef<HTMLDivElement>(null);
@@ -172,10 +187,9 @@ export function FloatingDuckHelp({ onOpen }: { onOpen: () => void }) {
     return (
       <button
         type="button"
-        aria-label={t("เปิดเป็ดสอนใช้", "Open duck tutorial")}
+        aria-label={t("เปิดเพนกวินสอนใช้", "Open penguin guide")}
         onClick={() => {
-          localStorage.removeItem("checkped-help-hidden");
-          setHidden(false);
+          setHelpVisibility(false);
         }}
         className="fixed right-0 top-1/2 z-30 flex h-14 w-6 items-center justify-center rounded-l-full bg-app-accent text-app-accent-text shadow-md transition-all hover:w-8"
       >
@@ -200,10 +214,10 @@ export function FloatingDuckHelp({ onOpen }: { onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        aria-label={t("เปิดเป็ดสอนใช้งาน", "Open duck tutorial")}
+        aria-label={t("เปิดเพนกวินสอนใช้งาน", "Open penguin guide")}
         className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-full shadow-lg ring-2 ring-white/40 transition-transform hover:scale-105"
       >
-          <Image src="/duck.jpg" alt={t("เป็ดสอนใช้", "Tutorial duck")} width={56} height={56} className="h-full w-full object-cover" />
+          <Image src="/brand/pengu-avatar.png" alt={t("เพนกวินสอนใช้", "Penguin guide")} width={56} height={56} className="h-full w-full object-cover" />
           <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-app-accent text-[11px] font-extrabold text-app-accent-text">
             ?
           </span>
@@ -211,8 +225,7 @@ export function FloatingDuckHelp({ onOpen }: { onOpen: () => void }) {
         <button
           type="button"
           onClick={() => {
-            localStorage.setItem("checkped-help-hidden", "1");
-            setHidden(true);
+            setHelpVisibility(true);
           }}
           className="rounded-full bg-app-surface/90 px-2 py-0.5 text-[10px] font-bold text-app-text-sub shadow"
         >

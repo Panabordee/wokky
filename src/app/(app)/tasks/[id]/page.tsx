@@ -28,7 +28,7 @@ const STATUS_OPTIONS: {
 }[] = [
   { value: "TODO", th: "ยังไม่เริ่ม", en: "Not started", icon: "radio_button_unchecked", soft: "bg-app-surface-2 text-app-text-sub", solid: "bg-app-text-sub text-app-bg" },
   { value: "IN_PROGRESS", th: "กำลังทำ", en: "In progress", icon: "autorenew", soft: "bg-app-accent-soft text-app-accent", solid: "bg-app-accent text-app-accent-text" },
-  { value: "DONE", th: "เสร็จแล้ว", en: "Done", icon: "check_circle", soft: "bg-app-success-soft text-app-success", solid: "bg-app-success text-white" },
+  { value: "DONE", th: "เสร็จแล้ว", en: "Done", icon: "check_circle", soft: "bg-app-success-soft text-app-success", solid: "bg-app-success text-app-success-text" },
 ];
 
 const ERROR_MESSAGES: Record<string, [string, string]> = {
@@ -235,7 +235,7 @@ export default async function TaskDetailPage({ params, searchParams }: PageProps
                 <div key={comment.id} className="flex items-start gap-2">
                   <div className="h-[26px] w-[26px] flex-shrink-0 overflow-hidden rounded-full bg-app-surface">
                     <Image
-                      src={comment.author.avatarUrl ? `/api/avatars/${comment.author.id}` : "/duck.jpg"}
+                      src={comment.author.avatarUrl ? `/api/avatars/${comment.author.id}` : "/brand/pengu-avatar.png"}
                       alt=""
                       width={26}
                       height={26}
@@ -331,7 +331,7 @@ export default async function TaskDetailPage({ params, searchParams }: PageProps
                 <div key={comment.id} className="flex items-start gap-2">
                   <div className="h-[26px] w-[26px] flex-shrink-0 overflow-hidden rounded-full bg-app-surface">
                     <Image
-                      src={comment.author.avatarUrl ? `/api/avatars/${comment.author.id}` : "/duck.jpg"}
+                      src={comment.author.avatarUrl ? `/api/avatars/${comment.author.id}` : "/brand/pengu-avatar.png"}
                       alt=""
                       width={26}
                       height={26}
@@ -394,7 +394,7 @@ export default async function TaskDetailPage({ params, searchParams }: PageProps
                 <SubmitButton
                   pendingText=""
                   ariaLabel={t("ส่งแจ้งปัญหา", "Send issue report")}
-                  className="flex w-[42px] flex-shrink-0 items-center justify-center rounded-xl bg-app-danger text-white"
+                  className="flex w-[42px] flex-shrink-0 items-center justify-center rounded-xl bg-app-danger text-app-danger-text"
                 >
                   <Icon name="send" size={18} />
                 </SubmitButton>

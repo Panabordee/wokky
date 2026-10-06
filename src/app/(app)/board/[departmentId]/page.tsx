@@ -66,15 +66,16 @@ export default async function DepartmentBoardPage({
         </p>
       )}
 
-      <div className="mt-3.5 flex gap-1 rounded-full bg-app-surface-2 p-0.5 lg:w-fit">
-        <Link href="/board" className="flex-1 rounded-full px-2 py-2 text-center text-xs font-bold text-app-text-sub">
+      <div className="worky-board-departments mt-3.5 flex gap-1 rounded-2xl bg-app-surface-2 p-1 lg:w-fit">
+        <Link href="/board" className="flex-shrink-0 rounded-xl px-3.5 py-2 text-center text-xs font-bold text-app-text-sub transition-colors hover:bg-app-surface hover:text-app-text">
           {t("ไฟล์กลาง", "Central files")}
         </Link>
         {accessibleDepartments.map((d) => (
           <Link
             key={d.id}
             href={`/board/${d.id}`}
-            className={`flex-1 rounded-full px-2 py-2 text-center text-xs font-bold ${
+            aria-current={d.id === departmentId ? "page" : undefined}
+            className={`flex-shrink-0 rounded-xl px-3.5 py-2 text-center text-xs font-bold transition-colors hover:bg-app-surface hover:text-app-text ${
               d.id === departmentId ? "bg-app-surface text-app-text" : "text-app-text-sub"
             }`}
           >

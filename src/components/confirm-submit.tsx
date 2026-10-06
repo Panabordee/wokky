@@ -35,6 +35,7 @@ export function ConfirmSubmit({
   const toneIconBg = tone === "danger" ? "bg-app-danger-soft" : "bg-app-accent-soft";
   const toneIconText = tone === "danger" ? "text-app-danger" : "text-app-accent";
   const toneConfirmBg = tone === "danger" ? "bg-app-danger" : "bg-app-accent";
+  const toneConfirmText = tone === "danger" ? "text-app-danger-text" : "text-app-accent-text";
   const resolvedTitle = title ?? t("ลบรายการนี้?", "Delete this item?");
   const resolvedMessage = message ?? t("การลบนี้กู้คืนไม่ได้ — แน่ใจหรือไม่?", "This can't be undone — are you sure?");
   const resolvedConfirmLabel = confirmLabel ?? t("ลบเลย", "Delete");
@@ -99,7 +100,7 @@ export function ConfirmSubmit({
                 <button
                   type="button"
                   onClick={submit}
-                  className={`h-11 flex-1 rounded-full ${toneConfirmBg} text-sm font-bold text-white`}
+                  className={`h-11 flex-1 rounded-full ${toneConfirmBg} ${toneConfirmText} text-sm font-bold`}
                 >
                   {resolvedConfirmLabel}
                 </button>

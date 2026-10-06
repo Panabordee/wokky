@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { markAllNotificationsRead } from "@/app/(app)/notification-actions";
 import { SubmitButton } from "@/components/submit-button";
@@ -31,6 +31,8 @@ export function NotificationBell({ items, unread }: { items: NotificationItem[];
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -43,7 +45,11 @@ export function NotificationBell({ items, unread }: { items: NotificationItem[];
   return (
     <div ref={ref} className="relative">
       <button
+        ref={trigger}
+        type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={panelId}
         aria-label={t("การแจ้งเตือน", "Notifications")}
         className="relative flex h-9 w-9 items-center justify-center rounded-full bg-app-surface-2 text-app-text"
       >
@@ -51,7 +57,7 @@ export function NotificationBell({ items, unread }: { items: NotificationItem[];
           notifications
         </span>
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 animate-pulse items-center justify-center rounded-full bg-app-danger px-1 text-[9px] font-bold text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-app-danger px-1 text-[9px] font-bold text-app-danger-text">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -60,7 +66,7 @@ export function NotificationBell({ items, unread }: { items: NotificationItem[];
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-11 z-30 w-[320px] max-w-[calc(100vw-24px)] rounded-2xl bg-app-surface p-3 shadow-xl ring-1 ring-app-border">
+          <div id={panelId} role="region" aria-label={t("การแจ้งเตือน", "Notifications")} onKeyDown={event => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } }} className="fixed inset-x-3 top-20 z-30 rounded-2xl bg-app-surface p-3 shadow-xl ring-1 ring-app-border lg:absolute lg:inset-x-auto lg:right-0 lg:top-11 lg:w-[320px]">
             <div className="mb-2.5 flex items-center justify-between border-b border-app-border pb-2.5">
               <p className="text-xs font-extrabold text-app-text">{t("การแจ้งเตือน", "Notifications")}</p>
               {unread > 0 && (

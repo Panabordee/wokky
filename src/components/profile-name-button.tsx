@@ -47,7 +47,7 @@ export function ProfileNameButton({
             <div className="mt-3 flex items-center gap-3">
               <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-full bg-app-surface-2">
                 <Image
-                  src={avatarUrl ? `/api/avatars/${userId}` : "/duck.jpg"}
+                  src={avatarUrl ? `/api/avatars/${userId}` : "/brand/pengu-avatar.png"}
                   alt=""
                   width={56}
                   height={56}

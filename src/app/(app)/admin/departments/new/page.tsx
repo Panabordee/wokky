@@ -16,7 +16,9 @@ export default async function NewDepartmentPage() {
       <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("เพิ่มฝ่ายใหม่", "Add new department")}</h1>
 
       <form action={createDepartment} className="mt-4 flex max-w-3xl flex-col gap-3 rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm lg:p-6">
+        <label htmlFor="department-name" className="text-xs font-bold text-app-text-sub">{t("ชื่อฝ่าย *", "Department name *")}</label>
         <input
+          id="department-name"
           type="text"
           name="name"
           placeholder={t("ชื่อฝ่ายใหม่", "New department name")}

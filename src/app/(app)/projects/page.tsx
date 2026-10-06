@@ -4,12 +4,13 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { Icon } from "@/components/icon";
 import { EmptyState } from "@/components/empty-state";
+import { getT } from "@/lib/i18n";
 
-const STATUS_LABEL: Record<string, string> = {
-  OPEN: "เปิดรับสมัคร",
-  ACTIVE: "กำลังดำเนินการ",
-  COMPLETED: "เสร็จสิ้น",
-  CANCELLED: "ยกเลิก",
+const STATUS_LABEL: Record<string, [string, string]> = {
+  OPEN: ["เปิดรับสมัคร", "Open"],
+  ACTIVE: ["กำลังดำเนินการ", "Active"],
+  COMPLETED: ["เสร็จสิ้น", "Completed"],
+  CANCELLED: ["ยกเลิก", "Cancelled"],
 };
 
 const STATUS_CLS: Record<string, string> = {
@@ -22,6 +23,7 @@ const STATUS_CLS: Record<string, string> = {
 export default async function ProjectsPage() {
   const session = await auth();
   if (!session) return null;
+  const { t } = await getT();
 
   const projects = await db.project.findMany({
     orderBy: { createdAt: "desc" },
@@ -37,14 +39,15 @@ export default async function ProjectsPage() {
     <div className="app-page">
       <div className="app-page-header">
         <div>
-          <h1 className="text-page-title text-app-text">โปรเจกต์</h1>
-          <p className="mt-1 text-xs text-app-text-sub">พื้นที่รวมทีม งาน และความคืบหน้าของแต่ละโปรเจกต์</p>
+          <h1 className="text-page-title text-app-text">{t("โปรเจกต์", "Projects")}</h1>
+          <p className="mt-1 text-xs text-app-text-sub">{projects.length} {t("โปรเจกต์", "projects")}</p>
         </div>
         <Link
           href="/projects/new"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-app-accent text-app-accent-text"
+          className="pengu-primary-action inline-flex min-h-10 items-center gap-2 rounded-xl bg-app-accent px-4 text-sm font-bold text-app-accent-text"
         >
           <Icon name="add" size={22} />
+          {t("สร้างโปรเจกต์", "Create project")}
         </Link>
       </div>
 
@@ -57,32 +60,32 @@ export default async function ProjectsPage() {
             <Link
               key={p.id}
               href={`/projects/${p.id}`}
-              className="hover-lift elev-1 flex min-h-[210px] flex-col gap-3 rounded-3xl bg-app-surface p-5"
+              className="pengu-project-card hover-lift elev-1 flex min-h-[210px] flex-col gap-3 rounded-3xl bg-app-surface p-5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-base font-extrabold text-app-text">{p.name}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 text-base font-extrabold text-app-text">{p.name}</p>
                 <span className={`flex-shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${STATUS_CLS[p.status]}`}>
-                  {STATUS_LABEL[p.status]}
+                  {t(...STATUS_LABEL[p.status])}
                 </span>
               </div>
               {p.description && <p className="line-clamp-2 text-xs text-app-text-sub">{p.description}</p>}
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-app-text-sub">
                 <span className="flex items-center gap-1">
-                  <Icon name="person" size={13} /> หัวหน้า: {lead.user.nickname || lead.user.name}
+                  <Icon name="person" size={13} /> {t("หัวหน้า", "Lead")}: {lead.user.nickname || lead.user.name}
                 </span>
                 <span>·</span>
                 <span className="flex items-center gap-1">
                   <Icon name="groups" size={13} /> {memberCount}
-                  {p.desiredHeadcount ? `/${p.desiredHeadcount}` : ""} คน
+                  {p.desiredHeadcount ? `/${p.desiredHeadcount}` : ""} {t("คน", "members")}
                 </span>
                 <span>·</span>
                 <span className="flex items-center gap-1">
-                  <Icon name="checklist" size={13} /> {p._count.tasks} งาน
+                  <Icon name="checklist" size={13} /> {p._count.tasks} {t("งาน", "tasks")}
                 </span>
-                {isMember && <span className="rounded-full bg-app-accent-soft px-2 py-0.5 font-bold text-app-accent">คุณอยู่ในทีมนี้</span>}
+                {isMember && <span className="rounded-full bg-app-accent-soft px-2 py-0.5 font-bold text-app-accent">{t("คุณอยู่ในทีมนี้", "Your team")}</span>}
                 {p._count.joinRequests > 0 && (
                   <span className="rounded-full bg-app-warning-soft px-2 py-0.5 font-bold text-app-warning">
-                    {p._count.joinRequests} คำขอเข้าร่วม
+                    {p._count.joinRequests} {t("คำขอเข้าร่วม", "join requests")}
                   </span>
                 )}
               </div>
@@ -100,7 +103,7 @@ export default async function ProjectsPage() {
                   {p.members.slice(0, 4).map((member) => (
                     <Image
                       key={member.userId}
-                      src={member.user.avatarUrl ? `/api/avatars/${member.userId}` : "/duck.jpg"}
+                      src={member.user.avatarUrl ? `/api/avatars/${member.userId}` : "/brand/pengu-avatar.png"}
                       alt=""
                       width={30}
                       height={30}
@@ -115,7 +118,7 @@ export default async function ProjectsPage() {
                   )}
                 </div>
                 <span className="flex items-center gap-1 text-[11px] font-bold text-app-accent">
-                  ดูโปรเจกต์ <Icon name="arrow_forward" size={14} />
+                  {t("ดูโปรเจกต์", "View project")} <Icon name="arrow_forward" size={14} />
                 </span>
               </div>
             </Link>
@@ -125,10 +128,9 @@ export default async function ProjectsPage() {
           <div className="md:col-span-2 2xl:col-span-3">
             <EmptyState
               icon="rocket_launch"
-              title="ยังไม่มีโปรเจกต์"
-              hint="เริ่มโปรเจกต์แรกเพื่อชวนคนจากฝ่ายต่างๆ มาทำงานร่วมกัน"
+              title={t("ยังไม่มีโปรเจกต์", "No projects yet")}
               actionHref="/projects/new"
-              actionLabel="เริ่มโปรเจกต์"
+              actionLabel={t("เริ่มโปรเจกต์", "Start a project")}
             />
           </div>
         )}

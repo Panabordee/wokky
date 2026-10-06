@@ -35,6 +35,6 @@ export const config = {
   // session either, protected by CRON_SECRET instead (same pattern as
   // api/line/reminder).
   matcher: [
-    "/((?!login|api/auth|api/line/webhook|api/line/reminder|api/discord/interactions|api/discord/meeting-reminder|_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:jpg|jpeg|png|gif|webp|svg|ico)$).*)",
+    "/((?!login|fonts/|api/auth|api/line/webhook|api/line/reminder|api/discord/interactions|api/discord/meeting-reminder|_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:jpg|jpeg|png|gif|webp|svg|ico)$).*)",
   ],
 };

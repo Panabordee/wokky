@@ -63,11 +63,28 @@ model User {
   joinRequestsDecided ProjectJoinRequest[] @relation("JoinDecider")
 
   discordLink DiscordLink?
+  labRosterMember LabRosterMember?
 
   helpRequestsRaised   HelpRequest[] @relation("HelpRequestRaisedBy")
   helpRequestsResolved HelpRequest[] @relation("HelpRequestResolvedBy")
 
   @@index([orgRole])
+}
+
+// Imported members may not have an email or an IdP account yet. Keep the
+// roster separate from authenticated users until their first OIDC sign-in.
+model LabRosterMember {
+  id String @id
+  name String @unique
+  thaiName String
+  nickname String
+  yearLevel YearLevel
+  departmentNames String[]
+  isYearHead Boolean @default(false)
+  isLabHead Boolean @default(false)
+  orgRole OrgRole @default(MEMBER)
+  userId String? @unique
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 }
 
 // DEPARTMENT — a functional/skill group a person belongs to (TechOps,

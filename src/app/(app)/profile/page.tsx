@@ -38,7 +38,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
 
         <div className="mt-4 flex items-center gap-3.5">
           <Image
-            src={user.avatarUrl ? `/api/avatars/${user.id}` : "/duck.jpg"}
+            src={user.avatarUrl ? `/api/avatars/${user.id}` : "/brand/pengu-avatar.png"}
             alt=""
             width={64}
             height={64}
@@ -54,7 +54,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
         {user.avatarUrl && (
           <form action={clearAvatar} className="mt-2 flex justify-start">
             <SubmitButton className="text-[11px] font-bold text-app-text-sub underline">
-              {t("ใช้รูปเป็ดแทน", "Use the duck photo instead")}
+              {t("ใช้รูปแพนกวิ้นแทน", "Use the penguin avatar")}
             </SubmitButton>
           </form>
         )}
@@ -101,8 +101,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
         </form>
         <p className="mt-3 text-xs text-app-text-sub">
           {t(
-            "ชื่อจริงและรหัสนักศึกษามาจากอีเมล KMITL ของคุณ แก้ไขเองไม่ได้ — การย้ายฝ่ายต้องให้ admin ทำให้เท่านั้น",
-            "Your real name and student ID come from your KMITL email and can't be edited — moving departments must be done by an admin",
+            "ชื่อจริงมาจากบัญชี NaCl ติดต่อ admin หากต้องการย้ายฝ่าย",
+            "Your name comes from your NaCl account. Contact an admin to change departments.",
           )}
         </p>
 

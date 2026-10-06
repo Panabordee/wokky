@@ -33,7 +33,7 @@ export function SuccessToast({ text }: { text?: string }) {
   if (!show) return null;
   return (
     <div className="fixed inset-x-0 top-4 z-[60] flex justify-center px-4">
-      <div className="animate-[fade-in_0.15s_ease] flex items-center gap-1.5 rounded-full bg-app-success px-4 py-2 text-sm font-bold text-white shadow-lg">
+      <div className="animate-[fade-in_0.15s_ease] flex items-center gap-1.5 rounded-full bg-app-success px-4 py-2 text-sm font-bold text-app-success-text shadow-lg">
         <Icon name="check_circle" size={18} />
         {resolvedText}
       </div>

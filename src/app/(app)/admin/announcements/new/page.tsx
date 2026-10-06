@@ -30,14 +30,18 @@ export default async function NewAnnouncementPage({ searchParams }: PageProps<"/
       )}
 
       <form action={postAnnouncement} className="mt-4 flex max-w-3xl flex-col gap-3 rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm lg:p-6">
+        <label htmlFor="announcement-text" className="text-xs font-bold text-app-text-sub">{t("ประกาศ *", "Announcement *")}</label>
         <textarea
+          id="announcement-text"
           name="text"
           placeholder={t("พิมพ์ประกาศ...", "Write an announcement...")}
           required
           rows={4}
           className="rounded-xl border border-app-border bg-app-bg px-3.5 py-2.5 text-sm text-app-text outline-none"
         />
+        <label htmlFor="announcement-file" className="text-xs font-bold text-app-text-sub">{t("ไฟล์แนบ (ไม่บังคับ)", "Attachment (optional)")}</label>
         <input
+          id="announcement-file"
           type="file"
           name="file"
           accept=".pdf,.xls,.xlsx,.doc,.docx"

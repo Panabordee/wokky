@@ -121,7 +121,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
             </Link>
           </div>
 
-          <div className="mt-5 grid grid-cols-7 gap-1 lg:gap-2">
+          <div className="worky-calendar-grid mt-5 grid grid-cols-7 gap-1 lg:gap-2">
         {weekdays.map((d) => (
           <div key={d} className="pb-1 text-center text-[11px] font-bold text-app-text-sub">
             {d}
@@ -149,7 +149,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
             </div>
           );
           return hasContent ? (
-            <Link key={key} href={`/calendar?y=${year}&m=${month + 1}&day=${dayNum}`}>
+            <Link key={key} href={`/calendar?y=${year}&m=${month + 1}&day=${dayNum}`} aria-current={isToday ? "date" : undefined} aria-label={`${dayNum} ${months[month]} ${year} · ${dayTasks.length} ${t("งาน", "tasks")} · ${dayMeetings.length} ${t("ประชุม", "meetings")}`}>
               {cellContent}
             </Link>
           ) : (

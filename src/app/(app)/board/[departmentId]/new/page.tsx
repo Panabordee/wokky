@@ -28,7 +28,9 @@ export default async function NewBoardItemPage({ params }: PageProps<"/board/[de
         className="mt-4 flex max-w-3xl flex-col gap-3 rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm lg:p-6"
       >
         <input type="hidden" name="departmentId" value={departmentId} />
+        <label htmlFor="board-item-title" className="text-xs font-bold text-app-text-sub">{t("ชื่อรายการ *", "Item name *")}</label>
         <input
+          id="board-item-title"
           type="text"
           name="title"
           placeholder={t("ชื่อไฟล์/ลิงก์ใหม่", "New file/link name")}
@@ -51,8 +53,11 @@ export default async function NewBoardItemPage({ params }: PageProps<"/board/[de
             {t("แปะลิงก์", "Paste link")}
           </label>
         </fieldset>
-        <input type="file" name="file" className="text-sm text-app-text" />
+        <label data-input-kind="file" className="flex flex-col gap-2 text-xs font-bold text-app-text-sub">{t("ไฟล์", "File")}<input type="file" name="file" className="text-sm text-app-text" /></label>
+        <label data-input-kind="link" htmlFor="board-item-url" className="text-xs font-bold text-app-text-sub">{t("ลิงก์", "Link")}</label>
         <input
+          id="board-item-url"
+          data-input-kind="link"
           type="url"
           name="externalUrl"
           placeholder={t("https://... (ถ้าเลือกแปะลิงก์)", "https://... (if pasting a link)")}

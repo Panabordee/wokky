@@ -43,14 +43,18 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/reque
           </div>
         </div>
 
+        <label htmlFor="request-title" className="text-xs font-bold text-app-text-sub">{t("หัวข้อ *", "Title *")}</label>
         <input
+          id="request-title"
           type="text"
           name="title"
           placeholder={t("หัวข้อ", "Title")}
           required
           className="rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
         />
+        <label htmlFor="request-description" className="text-xs font-bold text-app-text-sub">{t("รายละเอียด", "Details")}</label>
         <textarea
+          id="request-description"
           name="description"
           placeholder={t("รายละเอียด (ไม่บังคับ)", "Details (optional)")}
           rows={4}
@@ -58,13 +62,15 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/reque
         />
 
         <div>
-          <label className="text-xs font-bold text-app-text-sub">{t("ฝ่ายเป้าหมาย *", "Target department *")}</label>
+          <label htmlFor="request-department" className="text-xs font-bold text-app-text-sub">{t("ฝ่ายเป้าหมาย *", "Target department *")}</label>
           <select
+            id="request-department"
+            defaultValue=""
             name="targetDepartmentId"
             required
             className="mt-1 w-full rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
           >
-            <option value="" disabled selected>
+            <option value="" disabled>
               {t("เลือกฝ่าย", "Choose a department")}
             </option>
             {departments.map((d) => (
@@ -76,8 +82,9 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/reque
         </div>
 
         <div>
-          <label className="text-xs font-bold text-app-text-sub">{t("เกี่ยวกับโปรเจกต์ (ไม่บังคับ)", "Related project (optional)")}</label>
+          <label htmlFor="request-project" className="text-xs font-bold text-app-text-sub">{t("เกี่ยวกับโปรเจกต์ (ไม่บังคับ)", "Related project (optional)")}</label>
           <select
+            id="request-project"
             name="targetProjectId"
             className="mt-1 w-full rounded-xl border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text outline-none"
           >

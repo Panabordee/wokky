@@ -103,14 +103,21 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="app-page xl:grid xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.85fr)] xl:items-start xl:gap-x-6">
-      <div className="xl:col-span-2">
-        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">
+      <div className="pengu-workspace-banner xl:col-span-2">
+        <div className="relative z-10">
+        <h1 className="mt-2 text-xl font-extrabold text-app-text lg:text-3xl">
           {t("สวัสดี", "Hi")}, {displayName({ name: session.user.name ?? "", nickname: session.user.nickname })}
         </h1>
         <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-app-surface-2 px-3 py-1.5 text-xs font-bold text-app-text-sub">
           <Icon name="badge" size={15} />
           {t(...(ORG_ROLE_LABEL[session.user.orgRole] ?? [session.user.orgRole, session.user.orgRole]))}
         </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href="/projects" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-app-accent px-4 py-2 text-sm font-bold text-app-accent-text"><Icon name="view_kanban" size={18} />{t("เปิดโปรเจกต์", "Open projects")}</Link>
+          <Link href="/tasks/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-app-border bg-app-surface px-4 py-2 text-sm font-bold text-app-text"><Icon name="add" size={18} />{t("เพิ่มงาน", "Add task")}</Link>
+        </div>
+        </div>
+        <Image src="/brand/worky-server.png" alt="" width={290} height={290} className="pengu-workspace-mascot" unoptimized />
       </div>
 
       {latestAnnouncement && (

@@ -5,27 +5,28 @@ import { canViewAllTasks, canViewTask } from "@/lib/permissions";
 import type { TaskStatus } from "@prisma/client";
 import { Icon } from "@/components/icon";
 import { getT } from "@/lib/i18n";
+import { taskDeadlineState } from "@/lib/task-deadline";
 
 type T = (th: string, en: string) => string;
 
 function deadlineBadge(deadline: Date | null, t: T) {
   if (!deadline) return { label: t("ไม่มีกำหนด", "No due date"), cls: "bg-app-surface-2 text-app-text-sub" };
-  const diffDays = Math.round((deadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return { label: t(`เลย ${Math.abs(diffDays)} วัน`, `${Math.abs(diffDays)}d overdue`), cls: "bg-app-danger-soft text-app-danger" };
+  const { days: diffDays, overdue } = taskDeadlineState(deadline);
+  if (overdue) return { label: diffDays === 0 ? t("เลยกำหนดวันนี้", "Overdue today") : t(`เลย ${Math.abs(diffDays)} วัน`, `${Math.abs(diffDays)}d overdue`), cls: "bg-app-danger-soft text-app-danger" };
   if (diffDays <= 3) return { label: diffDays === 0 ? t("วันนี้", "Today") : t(`อีก ${diffDays} วัน`, `${diffDays}d left`), cls: "bg-app-accent-soft text-app-accent" };
   return { label: t(`อีก ${diffDays} วัน`, `${diffDays}d left`), cls: "bg-app-surface-2 text-app-text-sub" };
 }
 
-function TaskRow({ title, projectLabel, deadline, done, t }: { title: string; projectLabel: string; deadline: Date | null; done?: boolean; t: T }) {
+function TaskRow({ title, projectLabel, deadline, status, done, t }: { title: string; projectLabel: string; deadline: Date | null; status: string; done?: boolean; t: T }) {
   const badge = deadlineBadge(deadline, t);
   return (
-    <div className={`hover-lift flex items-center gap-2.5 rounded-2xl bg-app-surface px-3.5 py-3 ${done ? "opacity-70" : ""}`}>
+    <div data-status={status} className="worky-task-row hover-lift flex items-start gap-2.5 rounded-2xl bg-app-surface px-4 py-4">
       {done ? <Icon name="check_circle" size={18} className="text-app-success" /> : null}
       <div className="min-w-0 flex-1">
-        <p className={`text-sm font-bold text-app-text ${done ? "line-through" : ""}`}>{title}</p>
-        <p className="mt-0.5 text-xs text-app-text-sub">{projectLabel}</p>
+        <p className="text-sm font-bold leading-relaxed text-app-text">{title}</p>
+        <p className="mt-2 text-xs text-app-text-sub">{projectLabel}</p>
+        {!done && <span className={`mt-3 inline-flex rounded-lg px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}>{badge.label}</span>}
       </div>
-      {!done && <span className={`flex-shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}>{badge.label}</span>}
     </div>
   );
 }
@@ -38,20 +39,6 @@ type TaskWithProject = {
   project: { id: string; name: string } | null;
 };
 
-function GroupSection({ title, count, t, children }: { title: string; count: number; t: T; children: React.ReactNode }) {
-  return (
-    <section className="rounded-3xl border border-app-border bg-app-surface p-3.5 shadow-sm lg:p-4">
-      <div className="flex items-center justify-between border-b border-app-border pb-3">
-        <span className="text-sm font-extrabold text-app-text">{title}</span>
-        <span className="flex items-center gap-1.5 text-xs font-bold text-app-text-sub">
-          {count} {t("งาน", "tasks")}
-        </span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
 const STATUS_TONE: Record<string, { dot: string; pill: string }> = {
   TODO: { dot: "bg-app-warning", pill: "bg-app-warning-soft text-app-warning" },
   IN_PROGRESS: { dot: "bg-app-accent", pill: "bg-app-accent-soft text-app-accent" },
@@ -60,19 +47,21 @@ const STATUS_TONE: Record<string, { dot: string; pill: string }> = {
 
 function StatusSection({
   label,
+  status,
   tone,
   tasks,
   projectLabel,
   t,
 }: {
   label: string;
+  status: TaskStatus;
   tone: { dot: string; pill: string };
   tasks: TaskWithProject[];
   projectLabel: (task: TaskWithProject) => string;
   t: T;
 }) {
   return (
-    <details className="group rounded-2xl bg-app-bg p-2" open={tasks.length > 0 ? true : undefined}>
+    <details data-status={status} className="worky-task-status group rounded-2xl bg-app-bg p-3">
       <summary className="flex cursor-pointer select-none list-none items-center justify-between rounded-xl bg-app-surface px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-1.5 text-[13px] font-extrabold text-app-text">
           <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${tone.dot}`} />
@@ -85,11 +74,11 @@ function StatusSection({
       </summary>
       <div className="mt-2 flex flex-col gap-2">
         {tasks.map((task) => (
-          <Link key={task.id} href={`/tasks/${task.id}`}>
-            <TaskRow title={task.title} projectLabel={projectLabel(task)} deadline={task.deadline} done={task.status === "DONE"} t={t} />
+          <Link key={task.id} href={`/tasks/${task.id}`} className="worky-task-link block rounded-2xl">
+            <TaskRow title={task.title} projectLabel={projectLabel(task)} deadline={task.deadline} status={task.status} done={task.status === "DONE"} t={t} />
           </Link>
         ))}
-        {tasks.length === 0 && <p className="text-xs text-app-text-sub">{t("ไม่มีงาน", "No tasks")}</p>}
+        {tasks.length === 0 && <p className="worky-task-empty text-xs text-app-text-sub">{t("ไม่มีงานในสถานะนี้", "No tasks here")}</p>}
       </div>
     </details>
   );
@@ -102,9 +91,9 @@ function StatusSections({ tasks, projectLabel, t }: { tasks: TaskWithProject[]; 
     ["เสร็จแล้ว", "Done", "DONE", tasks.filter((task) => task.status === "DONE")],
   ];
   return (
-    <div className="grid gap-2">
+    <div className="worky-task-columns grid gap-4 lg:grid-cols-3">
       {groups.map(([th, en, status, list]) => (
-        <StatusSection key={th} label={t(th, en)} tone={STATUS_TONE[status]} tasks={list} projectLabel={projectLabel} t={t} />
+        <StatusSection key={th} status={status} label={t(th, en)} tone={STATUS_TONE[status]} tasks={list} projectLabel={projectLabel} t={t} />
       ))}
     </div>
   );
@@ -161,8 +150,9 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <div className="app-page-header">
         <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("งาน", "Tasks")}</h1>
         {canCreate && (
-          <Link href="/tasks/new" className="flex h-9 w-9 items-center justify-center rounded-full bg-app-accent text-app-accent-text">
+          <Link href="/tasks/new" className="pengu-primary-action inline-flex min-h-10 items-center gap-2 rounded-xl bg-app-accent px-4 text-sm font-bold text-app-accent-text">
             <Icon name="add" size={22} />
+            {t("เพิ่มงาน", "Add task")}
           </Link>
         )}
       </div>
@@ -171,7 +161,9 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {viewAllTasks && (
             <Link
-              href="/tasks"
+              href={query ? `/tasks?q=${encodeURIComponent(query)}` : "/tasks"}
+              aria-current={!projectFilter ? "page" : undefined}
+              data-task-filter
               className={`flex-shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold ${
                 !projectFilter ? "border-app-accent bg-app-accent text-app-accent-text" : "border-app-border bg-app-surface text-app-text"
               }`}
@@ -182,7 +174,9 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
           {filterProjects.map((p) => (
             <Link
               key={p.id}
-              href={`/tasks?project=${p.id}`}
+              href={`/tasks?project=${p.id}${query ? `&q=${encodeURIComponent(query)}` : ""}`}
+              aria-current={projectFilter === p.id ? "page" : undefined}
+              data-task-filter
               className={`flex-shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold ${
                 projectFilter === p.id ? "border-app-accent bg-app-accent text-app-accent-text" : "border-app-border bg-app-surface text-app-text"
               }`}
@@ -198,32 +192,22 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         <input
           type="search"
           name="q"
+          aria-label={t("ค้นหางาน", "Search tasks")}
           defaultValue={query}
           placeholder={t("ค้นหางาน...", "Search tasks...")}
           className="min-w-0 flex-1 bg-transparent text-sm text-app-text outline-none placeholder:text-app-text-sub"
         />
         {projectFilter && <input type="hidden" name="project" value={projectFilter} />}
         {query && (
-          <Link href={projectFilter ? `/tasks?project=${projectFilter}` : "/tasks"} className="text-app-text-sub">
+          <Link href={projectFilter ? `/tasks?project=${projectFilter}` : "/tasks"} aria-label={t("ล้างคำค้นหา", "Clear search")} className="text-app-text-sub">
             <Icon name="close" size={18} />
           </Link>
         )}
+        <button type="submit" aria-label={t("ค้นหางาน", "Search tasks")} className="worky-task-search rounded-xl px-3 py-2 text-xs font-bold text-app-accent">{t("ค้นหา", "Search")}</button>
       </form>
 
-      <div className="mt-5 grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-        <GroupSection title={t("งานทั้งหมด", "All tasks")} count={orgWideTasks.length} t={t}>
-          <StatusSections tasks={orgWideTasks} projectLabel={projectLabel} t={t} />
-        </GroupSection>
-
-        <GroupSection title={t("งานในโปรเจกต์ของฉัน", "My project tasks")} count={projectTasks.length} t={t}>
-          <StatusSections tasks={projectTasks} projectLabel={projectLabel} t={t} />
-        </GroupSection>
-
-        {publicTasks.length > 0 && (
-          <GroupSection title={t("งานสาธารณะ (โปรเจกต์อื่น)", "Public tasks (other projects)")} count={publicTasks.length} t={t}>
-            <StatusSections tasks={publicTasks} projectLabel={projectLabel} t={t} />
-          </GroupSection>
-        )}
+      <div className="mt-5">
+        <StatusSections tasks={[...(projectFilter ? [] : orgWideTasks), ...projectTasks, ...publicTasks]} projectLabel={projectLabel} t={t} />
       </div>
     </div>
   );

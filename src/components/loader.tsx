@@ -7,15 +7,15 @@ import { useT } from "./locale-context";
 export function Loader({ label }: { label?: string }) {
   const t = useT();
   return (
-    <div className="flex flex-col items-center gap-2 py-10">
-      <div className="duck-spin" style={{ transformOrigin: "50% 60%" }}>
+    <div role="status" aria-live="polite" className="flex flex-col items-center gap-2 py-10">
+      <div className="pengu-loading-orbit">
         <Image
-          src="/duck.jpg"
-          alt={t("เป็ดกำลังหมุน", "Spinning duck")}
-          width={72}
-          height={72}
+          src="/brand/pengu-loading.png"
+          alt=""
+          width={144}
+          height={144}
           unoptimized
-          className="rounded-2xl"
+          className="h-36 w-36 object-contain"
         />
       </div>
       <p className="text-sm font-bold text-app-text-sub">{label ?? t("กำลังโหลด...", "Loading...")}</p>

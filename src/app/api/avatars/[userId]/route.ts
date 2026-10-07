@@ -25,7 +25,21 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/avatars/[us
   if (user.avatarUrl.startsWith("preset:")) {
     const preset = AVATAR_PRESETS.find(item => item.id === user.avatarUrl?.slice(7));
     if (!preset) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.redirect(new URL(preset.src, _req.url), { headers: { "Cache-Control": "private, no-store" } });
+    try {
+      // Return preset bytes directly. Redirecting made the avatar preview/header
+      // intermittently resolve to a 0x0 image behind the proxy/CDN.
+      const relativePath = preset.src.replace(/^\/+/, "");
+      const bytes = await readFile(path.join(process.cwd(), "public", relativePath));
+      const ext = path.extname(relativePath).toLowerCase();
+      return new NextResponse(new Uint8Array(bytes), {
+        headers: {
+          "Content-Type": MIME[ext] ?? "application/octet-stream",
+          "Cache-Control": "private, no-store",
+        },
+      });
+    } catch {
+      return NextResponse.json({ error: "Preset file missing on disk" }, { status: 404 });
+    }
   }
 
   try {

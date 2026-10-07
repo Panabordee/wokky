@@ -27,8 +27,12 @@ function TaskRow({ title, projectLabel, deadline, status, done, t }: { title: st
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold leading-relaxed text-app-text">{title}</p>
         <p className="mt-2 text-xs text-app-text-sub">{projectLabel}</p>
-        {!done && <span className={`mt-3 inline-flex rounded-lg px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}>{badge.label}</span>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className={`inline-flex rounded-lg px-2.5 py-1 text-[11px] font-bold ${(STATUS_TONE[status] ?? STATUS_TONE.TODO).pill}`}>{status === "DONE" ? t("เสร็จแล้ว", "Done") : status === "IN_PROGRESS" ? t("กำลังทำ", "In progress") : t("ยังไม่เริ่ม", "Not started")}</span>
+          {!done && <span className={`inline-flex rounded-lg px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}>{badge.label}</span>}
+        </div>
       </div>
+      <Icon name="chevron_right" size={20} className="shrink-0 text-app-text-sub" />
     </div>
   );
 }
@@ -70,8 +74,12 @@ function StatusSection({
           <Icon name="expand_more" size={19} className="chev text-app-text-sub" />
           {label}
         </span>
+        <span className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold text-app-text-sub group-open:hidden">{t("เปิดดู", "Show")}</span>
+          <span className="hidden text-[11px] font-semibold text-app-text-sub group-open:inline">{t("ย่อ", "Hide")}</span>
         <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${tone.pill}`}>
           {tasks.length} {t("งาน", tasks.length === 1 ? "task" : "tasks")}
+        </span>
         </span>
       </summary>
       <div className="mt-2 flex flex-col gap-2">
@@ -157,7 +165,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
       {(viewAllTasks || filterProjects.length > 1) && (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          {viewAllTasks && (
+          {(
             <Link
               href={query ? `/tasks?q=${encodeURIComponent(query)}` : "/tasks"}
               aria-current={!projectFilter ? "page" : undefined}
@@ -204,6 +212,10 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         <button type="submit" aria-label={t("ค้นหางาน", "Search tasks")} className="worky-task-search rounded-xl px-3 py-2 text-xs font-bold text-app-accent">{t("ค้นหา", "Search")}</button>
       </form>
 
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-sm font-semibold text-app-text-sub">{t("พบ", "Showing")} {(projectFilter ? 0 : orgWideTasks.length) + projectTasks.length + publicTasks.length} {t("งาน", "tasks")}{projectFilter && <span> · {filterProjects.find(p => p.id === projectFilter)?.name ?? t("โปรเจกต์ที่เลือก", "Selected project")}</span>}</p>
+        {(query || projectFilter) && <Link href="/tasks" className="rounded-lg px-3 py-2 text-xs font-bold text-app-accent hover:bg-app-accent-soft">{t("ล้างตัวกรองทั้งหมด", "Clear all filters")}</Link>}
+      </div>
       <div className="mt-5">
         <StatusSections tasks={[...(projectFilter ? [] : orgWideTasks), ...projectTasks, ...publicTasks]} projectLabel={projectLabel} t={t} />
       </div>

@@ -114,9 +114,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/lab-ops-7c
         {newHref && (
           <Link
             href={newHref}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-app-accent text-app-accent-text"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-app-accent px-4 text-sm font-bold text-app-accent-text hover:brightness-110 focus-visible:outline-2 focus-visible:outline-app-accent"
           >
             <Icon name="add" size={22} />
+            {activeTab === "departments" ? t("เพิ่มฝ่าย", "Add department") : t("เพิ่มประกาศ", "Add announcement")}
           </Link>
         )}
       </div>
@@ -172,6 +173,14 @@ async function DashboardTab() {
 
   return (
     <div className="mt-4">
+      <div className="mb-5 grid gap-2 sm:grid-cols-3">
+        {[
+          ["/lab-ops-7c92d4?tab=users", "group", t("จัดการสมาชิก", "Manage members")],
+          ["/requests", "support_agent", t("ตรวจปัญหาที่แจ้ง", "Review issues")],
+          ["/tasks", "checklist", t("ติดตามงาน", "Track tasks")],
+        ].map(([href, icon, label]) => <Link key={href} href={href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-app-border bg-app-surface px-4 py-3 text-sm font-bold text-app-text transition-colors hover:border-app-accent hover:bg-app-accent-soft focus-visible:outline-2 focus-visible:outline-app-accent"><Icon name={icon} size={21} className="text-app-accent" /><span className="flex-1">{label}</span><Icon name="arrow_forward" size={17} className="text-app-text-sub" /></Link>)}
+      </div>
+      <h2 className="mb-2 text-sm font-bold text-app-text">{t("ภาพรวมแล็บ", "Lab overview")}</h2>
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="elev-1 rounded-2xl bg-app-surface p-3.5 text-center">
           <p className="text-[26px] font-extrabold tracking-tight text-app-text">{users}</p>
@@ -191,6 +200,8 @@ async function DashboardTab() {
         </div>
       </div>
 
+      <details className="mt-4 rounded-2xl border border-app-border bg-app-surface p-3">
+        <summary className="cursor-pointer text-sm font-bold text-app-text hover:text-app-accent">{t("ดาวน์โหลดรายงาน", "Download reports")}</summary>
       <div className="mt-3 flex flex-wrap gap-2">
         <a href="/api/export?what=tasks" className="rounded-xl bg-app-accent-soft px-4 py-2.5 text-xs font-bold text-app-accent">
           {t("Export สรุปงาน (xlsx)", "Export task summary (xlsx)")}
@@ -202,6 +213,7 @@ async function DashboardTab() {
           {t("Export แจ้งปัญหา (xlsx)", "Export reported issues (xlsx)")}
         </a>
       </div>
+      </details>
 
       <p className="text-section-label mb-2 mt-6">{t("ความคืบหน้ารายโปรเจกต์", "Progress by project")}</p>
       {perProject.length === 0 ? (

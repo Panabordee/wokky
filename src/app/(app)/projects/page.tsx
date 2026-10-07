@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import Image from "next/image";
 import { auth } from "@/auth";
@@ -39,7 +40,7 @@ export default async function ProjectsPage() {
     <div className="app-page">
       <div className="app-page-header">
         <div>
-          <h1 className="text-page-title text-app-text">{t("โปรเจกต์", "Projects")}</h1>
+          <h1 className="text-page-title text-app-text worky-illustrated-title"><PageHeadingArt scene="projects" />{t("โปรเจกต์", "Projects")}</h1>
           <p className="mt-1 text-xs text-app-text-sub">{projects.length} {t("โปรเจกต์", "projects")}</p>
         </div>
         <Link

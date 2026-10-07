@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -38,7 +39,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
 
   return (
     <div className="app-page">
-      <h1 className="text-page-title text-app-text">{t("ความเคลื่อนไหว", "Activity")}</h1>
+      <h1 className="text-page-title text-app-text worky-illustrated-title"><PageHeadingArt scene="activity" />{t("ความเคลื่อนไหว", "Activity")}</h1>
       <p className="mt-1 text-xs text-app-text-sub">
         {t("สรุปเหตุการณ์สำคัญทั้งหมด — งาน โปรเจกต์ ประชุม ประกาศ", "A highlights feed of everything that matters — tasks, projects, meetings, announcements")}
       </p>

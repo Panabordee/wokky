@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -41,7 +42,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
     <div className="app-page">
       <div className="app-page-header">
         <div>
-          <h1 className="text-page-title text-app-text">{t("แจ้งปัญหาในแล็บ", "Lab issues")}</h1>
+          <h1 className="text-page-title text-app-text worky-illustrated-title"><PageHeadingArt scene="requests" />{t("แจ้งปัญหาในแล็บ", "Lab issues")}</h1>
         </div>
         <Link href="/requests/new" aria-label={t("แจ้งปัญหาใหม่", "Report an issue")} className="inline-flex min-h-10 flex-shrink-0 items-center gap-2 rounded-xl bg-app-accent px-4 text-sm font-bold text-app-accent-text">
           <Icon name="add" size={22} />

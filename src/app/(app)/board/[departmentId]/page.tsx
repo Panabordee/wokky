@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -51,7 +52,7 @@ export default async function DepartmentBoardPage({
   return (
     <div className="app-page">
       <div className="app-page-header">
-        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("ไฟล์และข้อมูล", "Files & Info")}</h1>
+        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="board" />{t("ไฟล์และข้อมูล", "Files & Info")}</h1>
         <Link
           href={`/board/${departmentId}/new`}
           className="flex h-9 w-9 items-center justify-center rounded-full bg-app-accent text-app-accent-text"

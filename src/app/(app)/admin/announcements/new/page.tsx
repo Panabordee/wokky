@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { canAnnounce } from "@/lib/permissions";
@@ -21,7 +22,7 @@ export default async function NewAnnouncementPage({ searchParams }: PageProps<"/
 
   return (
     <div className="app-page">
-      <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("ประกาศใหม่", "New announcement")}</h1>
+      <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="form" />{t("ประกาศใหม่", "New announcement")}</h1>
 
       {errorMessage && (
         <p className="mt-3 rounded-xl bg-app-danger-soft px-4 py-2.5 text-sm font-bold text-app-danger ring-1 ring-app-danger">

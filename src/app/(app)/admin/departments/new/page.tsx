@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { canManageDepartments } from "@/lib/permissions";
@@ -13,7 +14,7 @@ export default async function NewDepartmentPage() {
 
   return (
     <div className="app-page">
-      <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("เพิ่มฝ่ายใหม่", "Add new department")}</h1>
+      <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="form" />{t("เพิ่มฝ่ายใหม่", "Add new department")}</h1>
 
       <form action={createDepartment} className="mt-4 flex max-w-3xl flex-col gap-3 rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm lg:p-6">
         <label htmlFor="department-name" className="text-xs font-bold text-app-text-sub">{t("ชื่อฝ่าย *", "Department name *")}</label>

@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -113,7 +114,7 @@ export default async function TaskDetailPage({ params, searchParams }: PageProps
       <div className="mx-auto max-w-6xl rounded-[22px] border border-app-border bg-app-surface p-5 shadow-sm lg:p-6">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-lg font-extrabold text-app-text lg:text-2xl">{task.title}</h1>
+            <h1 className="text-lg font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="tasks" />{task.title}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-app-text-sub">
               {!task.project ? (
                 t("ทุกฝ่าย", "All departments")

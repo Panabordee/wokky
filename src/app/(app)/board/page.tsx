@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -47,7 +48,7 @@ export default async function CentralBoardPage({ searchParams }: PageProps<"/boa
     <div className="app-page">
       <details className="group" open={errorMessage ? true : undefined}>
         <summary aria-label={t("เปิดฟอร์มอัปโหลดไฟล์กลาง", "Open central file upload form")} className="flex cursor-pointer select-none list-none items-center justify-between rounded-2xl px-3 py-2 transition-colors hover:bg-app-surface-2 [&::-webkit-details-marker]:hidden">
-          <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("ไฟล์และข้อมูล", "Files & Info")}</h1>
+          <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="board" />{t("ไฟล์และข้อมูล", "Files & Info")}</h1>
           <span
             className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-app-accent text-app-accent-text"
             title={t("อัปโหลดไปยังไฟล์กลาง", "Upload to central files")}

@@ -7,6 +7,7 @@ const db = {
   $transaction: async callback => callback({
     user: { update: async ({ where, data }) => { assert.equal(where.id, 'self'); Object.assign(user, data); } },
     userDepartment: {
+      findFirst: async () => ({ departmentId: 'academic' }),
       deleteMany: async ({ where }) => { assert.equal(where.userId, 'self'); changedMemberships = true; },
       createMany: async ({ data }) => { departments = data; },
     },
@@ -33,6 +34,7 @@ const { rosterAdmin } = require('../src/lib/roster-policy.ts');
   await assert.rejects(changeMyDepartments(form), /departmentsSaved=1/);
   assert.equal(user.orgRole, 'MEMBER'); assert.equal(user.isYearHead, false); assert.equal(user.yearLevel, 'YEAR_2');
   assert.deepEqual(departments.map(row => row.userId), ['self', 'self']);
+  assert.equal(departments.find(row => row.departmentId === 'academic').isPrimary, true);
   changedMemberships = false; form.append('departmentIds', 'invalid');
   await assert.rejects(changeMyDepartments(form), /error=department/); assert.equal(changedMemberships, false);
   yearHead = false; assert.equal(await isYearHeadUser('ipon'), false);

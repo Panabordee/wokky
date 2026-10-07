@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -20,7 +21,7 @@ export default async function NewBoardItemPage({ params }: PageProps<"/board/[de
 
   return (
     <div className="app-page">
-      <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("เพิ่มรายการ", "Add item")}: {department.name}</h1>
+      <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="form" />{t("เพิ่มรายการ", "Add item")}: {department.name}</h1>
 
       <form
         action={createBoardItem}

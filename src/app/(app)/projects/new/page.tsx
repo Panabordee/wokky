@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { createProject } from "../actions";
@@ -19,7 +20,7 @@ export default async function NewProjectPage({ searchParams }: PageProps<"/proje
 
   return (
     <div className="app-page">
-      <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("เริ่มโปรเจกต์ใหม่", "Start a project")}</h1>
+      <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="form" />{t("เริ่มโปรเจกต์ใหม่", "Start a project")}</h1>
       <p className="mt-1 text-xs text-app-text-sub">{t("คุณจะเป็นหัวหน้าโปรเจกต์นี้", "You will lead this project")}</p>
 
       {errorMessage && (

@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -46,7 +47,7 @@ export default async function ProjectDetailPage({ params }: PageProps<"/projects
     <div className="app-page mx-auto max-w-6xl">
       <section className="rounded-3xl border border-app-border bg-app-surface p-5 shadow-sm lg:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{project.name}</h1>
+        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="projects" />{project.name}</h1>
         <span className="flex-shrink-0 rounded-full bg-app-accent-soft px-2.5 py-1 text-[11px] font-bold text-app-accent">
           {tr(...STATUS_LABEL[project.status])}
         </span>

@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { createMeeting, deleteMeeting, deleteMinutes, uploadMinutes, editMeeting, finishMeeting, cancelMeeting } from "./actions";
@@ -143,7 +144,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
       {isAdmin || isDeptEditor ? (
         <details className="group" open={errorMessage ? true : undefined}>
           <summary className="flex cursor-pointer select-none list-none items-center justify-between [&::-webkit-details-marker]:hidden">
-            <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("ประชุม", "Meetings")}</h1>
+            <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="meetings" />{t("ประชุม", "Meetings")}</h1>
             <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-app-accent text-app-accent-text">
               <Icon name="add" size={22} />
             </span>
@@ -163,7 +164,7 @@ export default async function MeetingsPage({ searchParams }: PageProps<"/meeting
           </form>
         </details>
       ) : (
-        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("ประชุม", "Meetings")}</h1>
+        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="meetings" />{t("ประชุม", "Meetings")}</h1>
       )}
 
       {errorMessage && (

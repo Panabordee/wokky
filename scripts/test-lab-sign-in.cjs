@@ -5,6 +5,7 @@ const fakeDb = { $transaction: async callback => callback({
   user: {
     findUnique: async ({ where }) => state.users.find(user => Object.entries(where).every(([key, value]) => user[key] === value)) ?? null,
     update: async ({ where, data }) => Object.assign(state.users.find(user => user.id === where.id), data),
+    updateMany: async ({ where, data }) => { const user = state.users.find(user => user.id === where.id && (user.avatarUrl ?? null) === where.avatarUrl); if (!user) return { count: 0 }; Object.assign(user, data); return { count: 1 }; },
     create: async ({ data }) => { const user = { id: `user-${state.users.length}`, deletedAt: null, ...data }; state.users.push(user); return user; },
   },
   labRosterMember: {
@@ -26,11 +27,14 @@ const identity = (overrides = {}) => ({ email: 'member@example.org', sub: 'stabl
 async function main() {
   reset(); assert.equal(await signInLabMember(identity(), false), true);
   assert.equal(state.users[0].orgRole, 'MEMBER');
+  const randomAvatar = state.users[0].avatarUrl;
+  assert.match(randomAvatar, /^preset:v2-/);
   assert.equal(state.users[0].yearLevel, 'YEAR_2');
   assert.equal(state.members[0].userId, state.users[0].id);
   assert.deepEqual(state.departments.map(row => row.departmentId), ['TechOps', 'Academic']);
   assert.equal(await signInLabMember(identity({ email: 'new@example.org', name: 'Changed Name' }), false), true);
   assert.equal(state.users.length, 1); assert.equal(state.users[0].email, 'new@example.org');
+  assert.equal(state.users[0].avatarUrl, randomAvatar);
   assert.equal(await signInLabMember(identity({ email: 'impostor@example.org', sub: 'other-sub' }), false), false);
   reset(); assert.equal(await signInLabMember(identity({ name: 'Unknown Name' }), false), false);
   reset(); state.members.push({ ...member(), id: 'ambiguous' });
@@ -42,6 +46,9 @@ async function main() {
   reset(); state.users.push({ id: 'existing', email: 'member@example.org', googleSub: 'stable-sub', orgRole: 'MEMBER', deletedAt: null });
   assert.equal(await signInLabMember(identity(), false), true);
   assert.equal(state.members[0].userId, null); assert.equal(state.users[0].orgRole, 'MEMBER');
+  state.users[0].avatarUrl = 'avatars/custom.png';
+  assert.equal(await signInLabMember(identity(), false), true);
+  assert.equal(state.users[0].avatarUrl, 'avatars/custom.png');
   reset(); assert.equal(matchRosterName(state.members, 'ตัวอย่าง บุคคล').id, 'member-1');
   assert.equal(await signInLabMember(identity({ sub: '' }), false), false);
   console.log('LAB_SIGN_IN_IDENTITY_ROLE_AND_ISOLATION_PASSED');

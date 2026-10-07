@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { matchRosterName } from "@/lib/roster-name";
+import { isSavedAvatar, randomDefaultAvatar } from "./default-avatar";
 
 type Identity = { email: string; sub: string; name: string; picture?: string };
 
@@ -26,15 +27,18 @@ export async function signInLabMember(identity: Identity, president: boolean): P
       user = await tx.user.update({ where: { id: user.id }, data: {
         email: identity.email, googleSub: identity.sub,
         name: member?.name ?? identity.name,
-        avatarUrl: user.avatarUrl ?? identity.picture,
         studentId: user.studentId ?? studentId,
         ...(president ? { orgRole: "PRESIDENT" } : {}),
       } });
+      if (!isSavedAvatar(user.avatarUrl)) {
+        // A concurrent manual choice wins over the initial random default.
+        await tx.user.updateMany({ where: { id: user.id, avatarUrl: user.avatarUrl ?? null }, data: { avatarUrl: randomDefaultAvatar() } });
+      }
     } else {
       user = await tx.user.create({ data: {
         email: identity.email, googleSub: identity.sub,
         name: member?.name ?? identity.name, nickname: member?.nickname,
-        avatarUrl: identity.picture, studentId,
+        avatarUrl: randomDefaultAvatar(), studentId,
         yearLevel: member?.yearLevel,
         orgRole: president ? "PRESIDENT" : member!.orgRole,
       } });

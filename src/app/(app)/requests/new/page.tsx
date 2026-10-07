@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { createHelpRequest } from "../actions";
@@ -24,7 +25,7 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/reque
 
   return (
     <div className="app-page">
-      <h1 className="text-page-title text-app-text">{t("แจ้งปัญหาใหม่", "Report an issue")}</h1>
+      <h1 className="text-page-title text-app-text worky-illustrated-title"><PageHeadingArt scene="form" />{t("แจ้งปัญหาใหม่", "Report an issue")}</h1>
 
       {errorMessage && (
         <p className="mt-3 rounded-xl bg-app-danger-soft px-4 py-2.5 text-sm font-bold text-app-danger ring-1 ring-app-danger">{t(...errorMessage)}</p>

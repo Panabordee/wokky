@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -148,7 +149,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   return (
     <div className="app-page worky-tasks-page">
       <div className="app-page-header">
-        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("งาน", "Tasks")}</h1>
+        <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="tasks" />{t("งาน", "Tasks")}</h1>
         {canCreate && (
           <Link href="/tasks/new" className="pengu-primary-action inline-flex min-h-10 items-center gap-2 rounded-xl bg-app-accent px-4 text-sm font-bold text-app-accent-text">
             <Icon name="add" size={22} />

@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
-import { canViewAllTasks, canViewTask } from "@/lib/permissions";
+import { ADMIN_ROLES, canViewAllTasks, canViewTask } from "@/lib/permissions";
 import { canViewMeeting } from "@/lib/meeting-perms";
 import { displayName } from "@/lib/display-name";
 import { Icon } from "@/components/icon";
@@ -42,7 +42,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       ? undefined
       : { OR: [{ projectId: null }, { projectId: { in: user.projectIds } }, { isPublic: true }] };
 
-  const [total, done, overdue, dueSoon, latestAnnouncement, upcomingMeetings] = await Promise.all([
+  const receivingWhere = ADMIN_ROLES.includes(user.orgRole) ? {} : { targetDepartmentId: { in: user.departmentIds } };
+  const [total, done, overdue, dueSoon, latestAnnouncement, upcomingMeetings, awaitingCount, receivedIssues] = await Promise.all([
     db.task.count({ where: taskWhere }),
     db.task.count({ where: { ...taskWhere, status: "DONE" } }),
     db.task.count({ where: { ...taskWhere, status: { not: "DONE" }, deadline: { lt: new Date() } } }),
@@ -64,6 +65,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       orderBy: { meetingAt: "asc" },
       take: 6,
     }),
+    db.helpRequest.count({ where: { ...receivingWhere, status: "OPEN" } }),
+    db.helpRequest.findMany({ where: { ...receivingWhere, status: "OPEN" }, include: { raisedBy: true, targetDepartment: true }, orderBy: { createdAt: "asc" }, take: 3 }),
   ]);
 
   const dueSoonTasks = dueSoon.filter((t) => canViewTask(user, { projectId: t.projectId, isPublic: t.isPublic }));
@@ -135,6 +138,24 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <p className="mt-0.5 text-[11px] font-semibold text-app-danger">{t("เลยกำหนด", "Overdue")}</p>
         </div>
       </div>
+
+      <aside className={`mt-[18px] rounded-2xl border border-app-border bg-app-surface p-5 xl:col-start-2 xl:row-span-3 ${latestAnnouncement ? "xl:row-start-3" : "xl:row-start-2"}`}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-app-text"><Icon name="support_agent" size={20} className="text-app-accent" />{t("เรื่องรอรับ", "Awaiting response")}</h2>
+          <span className="rounded-full bg-app-warning-soft px-2.5 py-1 text-xs font-bold text-app-warning">{awaitingCount}</span>
+        </div>
+        <div className="mt-4 grid gap-2">
+          {receivedIssues.map(issue => <Link key={issue.id} href={`/requests/${issue.id}`} className="rounded-xl border border-app-border bg-app-surface-2 p-3">
+            <p className="break-words text-sm font-bold text-app-text">{issue.title}</p>
+            <p className="mt-1 text-xs text-app-text-sub">{displayName(issue.raisedBy)} · {issue.targetDepartment?.name}</p>
+          </Link>)}
+          {!receivedIssues.length && <div className="flex items-center gap-3 rounded-xl bg-app-surface-2 px-3 py-5 text-sm text-app-text-sub"><Image src="/brand/pengu-v2/eh.png" alt="" width={72} height={72} className="h-16 w-16 object-contain" />{t("ไม่มีเรื่องรอรับ", "No issues awaiting response")}</div>}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href="/requests" className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-app-accent-soft px-3 py-2 text-xs font-bold text-app-accent">{t("ดูเรื่องทั้งหมด", "All issues")}<Icon name="arrow_forward" size={15} /></Link>
+          <Link href="/requests/new" className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-app-border px-3 py-2 text-xs font-bold text-app-text"><Icon name="add" size={15} />{t("แจ้งปัญหา", "Report an issue")}</Link>
+        </div>
+      </aside>
 
       <section className="mt-[22px] xl:col-start-1">
         <p className="mb-2.5 text-[13px] font-bold text-app-text-sub">{t("ประชุมที่จะถึง", "Upcoming meetings")}</p>

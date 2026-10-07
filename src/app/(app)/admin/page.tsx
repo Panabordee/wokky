@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -106,7 +107,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
     <div className="app-page">
       <div className="app-page-header">
-        <h1 className="text-page-title text-app-text">{t("ผู้ดูแลระบบ", "Admin")}</h1>
+        <h1 className="text-page-title text-app-text worky-illustrated-title"><PageHeadingArt scene="admin" />{t("ผู้ดูแลระบบ", "Admin")}</h1>
         {newHref && (
           <Link
             href={newHref}

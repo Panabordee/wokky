@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -106,7 +107,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.75fr)]">
         <section className="rounded-3xl border border-app-border bg-app-surface p-4 shadow-sm lg:p-6">
           <div className="flex items-center justify-between">
-            <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("ปฏิทิน", "Calendar")}</h1>
+            <h1 className="text-xl font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="calendar" />{t("ปฏิทิน", "Calendar")}</h1>
             <p className="text-[13px] font-bold text-app-text-sub">
               {months[month]} {locale === "en" ? year : year + 543}
             </p>

@@ -21,8 +21,10 @@ export async function changeMyDepartments(formData: FormData) {
   await db.$transaction(async tx => {
     // Serialize concurrent edits of this user's membership, without changing their role.
     await tx.user.update({ where: { id: session.user.id }, data: { updatedAt: new Date() } });
+    const primary = await tx.userDepartment.findFirst({ where: { userId: session.user.id, isPrimary: true }, select: { departmentId: true } });
+    const primaryId = primary && ids.includes(primary.departmentId) ? primary.departmentId : ids[0];
     await tx.userDepartment.deleteMany({ where: { userId: session.user.id } });
-    await tx.userDepartment.createMany({ data: ids.map((departmentId, index) => ({ userId: session.user.id, departmentId, isPrimary: index === 0 })) });
+    await tx.userDepartment.createMany({ data: ids.map(departmentId => ({ userId: session.user.id, departmentId, isPrimary: departmentId === primaryId })) });
     await tx.labRosterMember.updateMany({ where: { userId: session.user.id }, data: { departmentNames: departments.map(department => department.name) } });
   });
   revalidatePath("/", "layout");
@@ -115,7 +117,7 @@ export async function clearAvatar() {
   if (!session) throw new Error("Unauthorized");
   const me = await db.user.findUnique({ where: { id: session.user.id }, select: { avatarUrl: true } });
   if (me?.avatarUrl) await deleteUploadedFile(me.avatarUrl);
-  await db.user.update({ where: { id: session.user.id }, data: { avatarUrl: null } });
+  await db.user.update({ where: { id: session.user.id }, data: { avatarUrl: "preset:cheeky" } });
   revalidatePath("/profile");
   revalidatePath("/", "layout");
   emit("users");

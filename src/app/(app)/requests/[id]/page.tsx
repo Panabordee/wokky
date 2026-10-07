@@ -1,3 +1,4 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -50,7 +51,7 @@ export default async function RequestDetailPage({ params, searchParams }: PagePr
       <Link href="/requests" className="inline-flex items-center gap-1 text-xs font-bold text-app-text-sub"><Icon name="arrow_back" size={15} />{t("แจ้งปัญหาทั้งหมด", "All issues")}</Link>
       <section className="mx-auto mt-4 max-w-3xl rounded-3xl border border-app-border bg-app-surface p-5 lg:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="min-w-0 break-words text-2xl font-extrabold text-app-text">{request.title}</h1>
+          <h1 className="min-w-0 break-words text-2xl font-extrabold text-app-text worky-illustrated-title"><PageHeadingArt scene="requests" />{request.title}</h1>
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_CLS[request.status]}`}>{t(...STATUS_LABEL[request.status])}</span>
         </div>
         <dl className="mt-5 grid gap-4 rounded-2xl bg-app-surface-2 p-4 sm:grid-cols-2">

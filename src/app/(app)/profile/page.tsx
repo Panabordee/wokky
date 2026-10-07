@@ -1,9 +1,10 @@
+import { PageHeadingArt } from "@/components/page-heading-art";
 import Image from "next/image";
 import { Icon } from "@/components/icon";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { updateNickname, clearAvatar, unlinkDiscord, changeMyDepartments, chooseAvatarPreset } from "./actions";
-import { AVATAR_PRESETS } from "@/lib/avatar-presets";
+import { AVATAR_PRESETS, type AvatarPreset } from "@/lib/avatar-presets";
 import { AvatarCrop } from "@/components/avatar-crop";
 import { DiscordLinkButton } from "@/components/discord-link-button";
 import { SubmitButton } from "@/components/submit-button";
@@ -28,11 +29,16 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
     include: { departments: { include: { department: true } }, discordLink: true },
   });
   const departments = await db.department.findMany({ orderBy: { name: "asc" } });
+  const avatarChoice = (preset: AvatarPreset) => <label key={preset.id} className="worky-avatar-choice flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-app-border bg-app-surface-2 p-3 has-[:checked]:border-app-accent has-[:checked]:bg-app-accent-soft">
+    <input type="radio" name="avatarPreset" value={preset.id} defaultChecked={user.avatarUrl === `preset:${preset.id}` || (!user.avatarUrl && preset.id === "cheeky")} required className="sr-only" />
+    <Image src={preset.src} alt="" width={88} height={88} className="h-20 w-20 object-contain" />
+    <span className="text-xs font-bold text-app-text">{t(preset.th, preset.en)}</span>
+  </label>;
 
   return (
     <div className="app-page">
       <div className="mx-auto max-w-3xl rounded-[22px] border border-app-border bg-app-surface p-5 shadow-sm lg:p-6">
-        <h1 className="text-lg font-extrabold text-app-text lg:text-2xl">{t("แก้ไขข้อมูลของฉัน", "Edit my info")}</h1>
+        <h1 className="text-lg font-extrabold text-app-text lg:text-2xl worky-illustrated-title"><PageHeadingArt scene="profile" />{t("แก้ไขข้อมูลของฉัน", "Edit my info")}</h1>
         {errorMessage && (
           <p className="mt-3 rounded-xl bg-app-danger-soft px-3.5 py-2.5 text-xs font-bold text-app-danger ring-1 ring-app-danger">
             {errorMessage}
@@ -62,13 +68,13 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
           </form>
         )}
 
-        <form action={chooseAvatarPreset} className="mt-5 rounded-2xl border border-app-border p-4">
+        <form key={user.avatarUrl ?? "default-avatar"} action={chooseAvatarPreset} className="mt-5 rounded-2xl border border-app-border p-4">
           <fieldset><legend className="text-sm font-bold text-app-text">{t("เลือกแพนกวิ้นของคุณ", "Choose your penguin")}</legend>
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{AVATAR_PRESETS.map(preset => <label key={preset.id} className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-app-border bg-app-surface-2 p-3 has-[:checked]:border-app-accent has-[:checked]:bg-app-accent-soft">
-              <input type="radio" name="avatarPreset" value={preset.id} defaultChecked={user.avatarUrl === `preset:${preset.id}` || (!user.avatarUrl && preset.id === "cheeky")} required className="sr-only" />
-              <Image src={preset.src} alt="" width={88} height={88} className="h-20 w-20 object-contain" />
-              <span className="text-xs font-bold text-app-text">{t(preset.th, preset.en)}</span>
-            </label>)}</div>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{AVATAR_PRESETS.filter(preset => preset.group === "classic").map(avatarChoice)}</div>
+            <details className="mt-4" open={user.avatarUrl?.startsWith("preset:v2-") || undefined}>
+              <summary className="cursor-pointer rounded-xl border border-app-border bg-app-surface-2 px-4 py-3 text-sm font-bold text-app-text">{t("แพนกวิ้น V2", "Penguins V2")} <span className="text-app-text-sub">· 22</span></summary>
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{AVATAR_PRESETS.filter(preset => preset.group === "v2").map(avatarChoice)}</div>
+            </details>
           </fieldset>
           <SubmitButton pendingText={t("กำลังบันทึก…", "Saving…")} className="mt-4 rounded-xl bg-app-accent px-4 py-2.5 text-sm font-bold text-app-accent-text">{t("ใช้รูปนี้", "Use this avatar")}</SubmitButton>
           {avatarSaved === "1" && <p role="status" className="mt-2 text-sm text-app-success">{t("เปลี่ยนรูปแล้ว", "Avatar updated")}</p>}

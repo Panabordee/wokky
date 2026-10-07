@@ -1,4 +1,5 @@
 import { PageHeadingArt } from "@/components/page-heading-art";
+import { avatarSrc } from "@/lib/avatar-src";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -236,7 +237,7 @@ export default async function TaskDetailPage({ params, searchParams }: PageProps
                 <div key={comment.id} className="flex items-start gap-2">
                   <div className="h-[26px] w-[26px] flex-shrink-0 overflow-hidden rounded-full bg-app-surface">
                     <Image
-                      src={comment.author.avatarUrl ? `/api/avatars/${comment.author.id}` : "/brand/pengu-avatar.png"}
+                      src={avatarSrc(comment.author.id, comment.author.avatarUrl)}
                       alt=""
                       width={26}
                       height={26}
@@ -332,7 +333,7 @@ export default async function TaskDetailPage({ params, searchParams }: PageProps
                 <div key={comment.id} className="flex items-start gap-2">
                   <div className="h-[26px] w-[26px] flex-shrink-0 overflow-hidden rounded-full bg-app-surface">
                     <Image
-                      src={comment.author.avatarUrl ? `/api/avatars/${comment.author.id}` : "/brand/pengu-avatar.png"}
+                      src={avatarSrc(comment.author.id, comment.author.avatarUrl)}
                       alt=""
                       width={26}
                       height={26}

@@ -1,4 +1,5 @@
 import { PageHeadingArt } from "@/components/page-heading-art";
+import { avatarSrc } from "@/lib/avatar-src";
 import Link from "next/link";
 import Image from "next/image";
 import { auth } from "@/auth";
@@ -104,7 +105,7 @@ export default async function ProjectsPage() {
                   {p.members.slice(0, 4).map((member) => (
                     <Image
                       key={member.userId}
-                      src={member.user.avatarUrl ? `/api/avatars/${member.userId}` : "/brand/pengu-avatar.png"}
+                      src={avatarSrc(member.userId, member.user.avatarUrl)}
                       alt=""
                       width={30}
                       height={30}

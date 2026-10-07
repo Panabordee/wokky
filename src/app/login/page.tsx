@@ -26,7 +26,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="pengu-entry-action">
         <h1 className="pengu-entry-title pengu-login-title">Login</h1>
         {authConfigured ? <form action={async () => { "use server"; await signIn("authentik", { redirectTo: "/" }); }}>
-          <SubmitButton pendingText={t("กำลังเข้าสู่ระบบ…", "Signing in…")} className="pengu-entry-button">
+          <SubmitButton penguinPending pendingText={t("กำลังเข้าสู่ระบบ…", "Signing in…")} className="pengu-entry-button">
             {t("เข้าสู่ระบบด้วย authentik", "Continue with authentik")}<span className="worky-login-arrow" aria-hidden="true">↗</span>
           </SubmitButton>
         </form> : <a href="https://pengu.snowballwy.com/login" className="pengu-entry-button">{t("เข้าสู่ระบบ Worky", "Sign in to Worky")}<span className="worky-login-arrow" aria-hidden="true">↗</span></a>}

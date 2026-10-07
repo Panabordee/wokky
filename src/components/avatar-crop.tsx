@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { saveAvatarDataUrl } from "@/app/(app)/profile/actions";
 import { useT } from "./locale-context";
 
@@ -11,6 +12,7 @@ const FRAME = 320;
 const OUT = 256;
 
 export function AvatarCrop() {
+  const router = useRouter();
   const t = useT();
   const [open, setOpen] = useState(false);
   const [imgSrc, setImgSrc] = useState<string | null>(null);
@@ -81,6 +83,7 @@ export function AvatarCrop() {
       ctx.drawImage(img, srcX, srcY, srcSize, srcSize, 0, 0, OUT, OUT);
       const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
       await saveAvatarDataUrl(dataUrl);
+      router.refresh();
       setOpen(false);
       setImgSrc(null);
     } finally {

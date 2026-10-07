@@ -1,5 +1,6 @@
 import { PageHeadingArt } from "@/components/page-heading-art";
 import Image from "next/image";
+import { avatarSrc } from "@/lib/avatar-src";
 import { Icon } from "@/components/icon";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -47,7 +48,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
 
         <div className="mt-4 flex items-center gap-3.5">
           <Image
-            src={user.avatarUrl ? `/api/avatars/${user.id}` : "/brand/pengu-avatar.png"}
+            src={avatarSrc(user.id, user.avatarUrl)}
             alt=""
             width={64}
             height={64}

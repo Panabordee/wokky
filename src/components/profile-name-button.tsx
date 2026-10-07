@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { avatarSrc } from "@/lib/avatar-src";
 import { Icon } from "@/components/icon";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { useT } from "./locale-context";
@@ -47,7 +48,7 @@ export function ProfileNameButton({
             <div className="mt-3 flex items-center gap-3">
               <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-full bg-app-surface-2">
                 <Image
-                  src={avatarUrl ? `/api/avatars/${userId}` : "/brand/pengu-avatar.png"}
+                  src={avatarSrc(userId, avatarUrl)}
                   alt=""
                   width={56}
                   height={56}

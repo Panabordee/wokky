@@ -1,4 +1,5 @@
 import { PageHeadingArt } from "@/components/page-heading-art";
+import { avatarSrc } from "@/lib/avatar-src";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -512,7 +513,7 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
               <summary className="flex cursor-pointer select-none list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden">
                 <div className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-app-surface-2">
                   <Image
-                    src={u.avatarUrl ? `/api/avatars/${u.id}` : "/brand/pengu-avatar.png"}
+                    src={avatarSrc(u.id, u.avatarUrl)}
                     alt=""
                     width={32}
                     height={32}

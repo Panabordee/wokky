@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { avatarSrc } from "@/lib/avatar-src";
 import { db } from "@/lib/db";
 import { canManageUsers } from "@/lib/permissions";
 import { displayName } from "@/lib/display-name";
@@ -28,7 +29,7 @@ export default async function AppGroupLayout({ children }: { children: React.Rea
   return (
     <AppShell
       userName={displayName({ name: session.user.name ?? "", nickname: session.user.nickname })}
-      avatarSrc={sessionUser.avatarUrl ? `/api/avatars/${sessionUser.id}` : "/brand/pengu-avatar.png"}
+      avatarSrc={avatarSrc(sessionUser.id, sessionUser.avatarUrl)}
       orgRole={session.user.orgRole}
       canManageUsers={canManageUsers({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })}
       notifications={notifications.map((n) => ({

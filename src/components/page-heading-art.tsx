@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 const SCENES = {
-  projects: ["portfolio", "kor"], tasks: ["exam/blue_pencil_withmouth", "kreng"],
+  projects: ["router", "sunglass"], tasks: ["exam/blue_pencil_withmouth", "kreng"],
   calendar: ["ann", "tawaan"], meetings: ["jub", "okusan"],
   board: ["router", "exam/blue_pencil_nomouth"], admin: ["aj", "ahae"],
   activity: ["bboy", "dab"], search: ["nukkseup", "eh"],

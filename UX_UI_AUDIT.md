@@ -96,3 +96,12 @@
 - Discord token เก็บเฉพาะ VM config; ส่งข้อความและเรียก /help จริงใน Bottest/#test สำเร็จ และเปลี่ยน interaction endpoint ไป pengu.snowballwy.com
 - การตรวจหน้าจริงของฟังก์ชันใหม่หลัง deploy ยังต้องทำต่อ; ผล tests ของ policy ไม่แทนการใช้งานจริงทั้งหมด
 
+## Avatar refresh and loading follow-up — 7 Oct 2026
+
+- Release 25cd544: avatar URLs include the saved avatar value, so changing presets or uploaded filenames loads new image bytes in the profile, navigation, projects, admin and comments. Crop save also refreshes server components.
+- Production test without a browser reload: Detective → Coder → Sleepy changed all four rendered avatar URLs and loaded image dimensions; restored the user's original Detective preset afterward.
+- Projects uses Router/Sunglasses artwork. Production bounding rectangles are inside the artwork container, with no horizontal page overflow at the observed desktop viewport.
+- Route loading is shown only after a 350 ms wait; no artificial delay is added to navigation. The shared penguin rotates continuously while loading, respecting reduced-motion preferences.
+- Actual Login click showed Signing in and the loading.png spinner with animation name worky-penguin-spin. Local build, scoped lint, avatar-gallery and profile-policy tests passed; VM build and activation passed.
+- This follow-up does not establish upload/crop end-to-end coverage or every responsive viewport.
+

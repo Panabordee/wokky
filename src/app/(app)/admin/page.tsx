@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { isYearHeadUser } from "@/lib/admin-grants";
 import { canAnnounce, canManageDepartments, canManageUsers } from "@/lib/permissions";
 import { displayName } from "@/lib/display-name";
 import { Icon } from "@/components/icon";
@@ -326,6 +327,8 @@ const ADD_USER_ERRORS: Record<string, [string, string]> = {
 };
 
 async function UsersTab({ error, query }: { error?: string | null; query?: string }) {
+  const actor = await auth();
+  const canGrantRoles = actor ? await isYearHeadUser(actor.user.id) : false;
   const { t, locale } = await getT();
   const [allUsers, departments, unlinkedMembers] = await Promise.all([
     db.user.findMany({
@@ -391,9 +394,9 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
               className="rounded-xl border border-app-border bg-app-bg px-3 py-2 text-sm font-semibold text-app-text"
             >
               <option value="MEMBER">{t("สมาชิก", "Member")}</option>
-              <option value="DEPT_HEAD">{t("หัวหน้าฝ่าย", "Department Head")}</option>
+              {canGrantRoles && <><option value="DEPT_HEAD">{t("หัวหน้าฝ่าย", "Department Head")}</option>
               <option value="DEPT_VICE_HEAD">{t("รองหัวหน้าฝ่าย", "Deputy Department Head")}</option>
-              <option value="VICE_PRESIDENT">{t("admin", "Admin")}</option>
+              <option value="VICE_PRESIDENT">{t("admin", "Admin")}</option></>}
             </select>
           </label>
           <label className="flex flex-col gap-1">
@@ -552,7 +555,7 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
                 <form action={updateUser} className="flex flex-col gap-2">
                 <input type="hidden" name="userId" value={u.id} />
 
-                <div className="flex items-center gap-2">
+                {canGrantRoles && <div className="flex items-center gap-2">
                   <span className="w-16 flex-shrink-0 text-[11px] font-bold text-app-text-sub">Role</span>
                   <select
                     name="orgRole"
@@ -560,19 +563,15 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
                     className="min-w-0 flex-1 rounded-lg border border-app-border bg-app-surface-2 px-2 py-1.5 text-[11px] font-semibold text-app-text"
                   >
                     <option value="">{t(...(ROLE_LABEL[u.orgRole] ?? [u.orgRole, u.orgRole]))} {t("(ไม่เปลี่ยน)", "(no change)")}</option>
-                    {ROLE_OPTIONS.map((r) => (
+                    {ROLE_OPTIONS.filter(r => r.value !== "PRESIDENT").map((r) => (
                       <option key={r.value} value={r.value}>
                         {t(...r.label)}
                       </option>
                     ))}
                   </select>
-                </div>
+                </div>}
 
-                {u.orgRole === "PRESIDENT" ? (
-                  <p className="rounded-lg bg-app-surface-2 px-2.5 py-1.5 text-[11px] font-bold text-app-text-sub">
-                    {t("ฝ่ายบริหาร (บังคับ — ระบบกำหนดให้ admin อัตโนมัติ)", "Executive department (fixed — the system assigns admins here automatically)")}
-                  </p>
-                ) : (
+                {
                   <>
                     <div className="flex items-center gap-2">
                       <span className="w-16 flex-shrink-0 text-[11px] font-bold text-app-text-sub">{t("ฝ่ายหลัก", "Primary dept")}</span>
@@ -612,7 +611,7 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
                       </select>
                     </div>
                   </>
-                )}
+                }
 
                 <SubmitButton
                   pendingText={t("กำลังบันทึก...", "Saving...")}

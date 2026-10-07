@@ -30,23 +30,11 @@ export function canManageUsers(user: PermissionUser): boolean {
   return ADMIN_ROLES.includes(user.orgRole);
 }
 
-export function canChangeOrgRole(user: PermissionUser): boolean {
-  return ADMIN_ROLES.includes(user.orgRole);
-}
-
 export function canGrantSecondDepartment(user: PermissionUser): boolean {
   return ADMIN_ROLES.includes(user.orgRole);
 }
 
 export function canAnnounce(user: PermissionUser): boolean {
-  return ADMIN_ROLES.includes(user.orgRole);
-}
-
-// Not in the spec's explicit matrix (section 2.4 only covers task/board and
-// system-level actions) — treated the same as canAnnounce since the
-// event-day schedule is org-wide, not department-scoped, like announcements.
-// See PROGRESS.md "decided with a placeholder" section.
-export function canManageSchedule(user: PermissionUser): boolean {
   return ADMIN_ROLES.includes(user.orgRole);
 }
 

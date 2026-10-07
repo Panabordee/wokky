@@ -20,12 +20,12 @@ Module._load = function(request, ...args) { return request === '@/lib/db' ? { db
 const { signInLabMember } = require('../src/lib/lab-sign-in.ts');
 const { matchRosterName } = require('../src/lib/roster-name.ts');
 Module._load = load;
-const member = () => ({ id: 'member-1', name: 'Example Person', thaiName: 'นางสาวตัวอย่าง บุคคล', nickname: 'Test', yearLevel: 'YEAR_2', orgRole: 'VICE_PRESIDENT', departmentNames: ['TechOps', 'Academic'], userId: null });
+const member = () => ({ id: 'member-1', name: 'Example Person', thaiName: 'นางสาวตัวอย่าง บุคคล', nickname: 'Test', yearLevel: 'YEAR_2', orgRole: 'MEMBER', departmentNames: ['TechOps', 'Academic'], userId: null });
 const reset = () => { state = { users: [], members: [member()], departments: [] }; };
 const identity = (overrides = {}) => ({ email: 'member@example.org', sub: 'stable-sub', name: ' Example   PERSON ', ...overrides });
 async function main() {
   reset(); assert.equal(await signInLabMember(identity(), false), true);
-  assert.equal(state.users[0].orgRole, 'VICE_PRESIDENT');
+  assert.equal(state.users[0].orgRole, 'MEMBER');
   assert.equal(state.users[0].yearLevel, 'YEAR_2');
   assert.equal(state.members[0].userId, state.users[0].id);
   assert.deepEqual(state.departments.map(row => row.departmentId), ['TechOps', 'Academic']);

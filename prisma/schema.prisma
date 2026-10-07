@@ -67,6 +67,7 @@ model User {
 
   helpRequestsRaised   HelpRequest[] @relation("HelpRequestRaisedBy")
   helpRequestsResolved HelpRequest[] @relation("HelpRequestResolvedBy")
+  helpRequestUpdates   HelpRequestUpdate[]
 
   @@index([orgRole])
 }
@@ -404,14 +405,31 @@ model HelpRequest {
   updatedAt          DateTime          @updatedAt
   resolvedAt         DateTime?
   resolvedById       String?
+  responsePlan       String?
+  expectedResolutionAt DateTime?
 
   raisedBy         User        @relation("HelpRequestRaisedBy", fields: [raisedByUserId], references: [id])
   targetDepartment Department? @relation(fields: [targetDepartmentId], references: [id])
   targetProject    Project?    @relation(fields: [targetProjectId], references: [id])
   resolvedBy       User?       @relation("HelpRequestResolvedBy", fields: [resolvedById], references: [id])
+  updates          HelpRequestUpdate[]
 
   @@index([status])
   @@index([targetDepartmentId])
+}
+
+model HelpRequestUpdate {
+  id                   String            @id @default(cuid())
+  requestId            String
+  authorId             String
+  status               HelpRequestStatus
+  note                 String
+  expectedResolutionAt DateTime?
+  createdAt            DateTime          @default(now())
+  request              HelpRequest       @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author               User              @relation(fields: [authorId], references: [id])
+
+  @@index([requestId, createdAt])
 }
 
 // ── MEETINGS (ระบบประชุม) ─────────────────────────────────────────────

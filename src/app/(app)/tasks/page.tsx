@@ -69,7 +69,7 @@ function StatusSection({
           {label}
         </span>
         <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${tone.pill}`}>
-          {tasks.length} {t("งาน", "tasks")}
+          {tasks.length} {t("งาน", tasks.length === 1 ? "task" : "tasks")}
         </span>
       </summary>
       <div className="mt-2 flex flex-col gap-2">
@@ -146,7 +146,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const canCreate = seeAll || user.projectIds.length > 0;
 
   return (
-    <div className="app-page">
+    <div className="app-page worky-tasks-page">
       <div className="app-page-header">
         <h1 className="text-xl font-extrabold text-app-text lg:text-2xl">{t("งาน", "Tasks")}</h1>
         {canCreate && (

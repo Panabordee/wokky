@@ -30,6 +30,7 @@ export const LOG_LABEL: Record<string, [string, string]> = {
   "announcement.delete": ["ลบประกาศ", "Deleted an announcement"],
   "announcement.update": ["แก้ไขประกาศ", "Edited an announcement"],
   "schedule.create": ["เพิ่มกำหนดการ", "Added a schedule item"],
+  "user.department.self": ["เปลี่ยนฝ่ายของตนเอง", "Changed own departments"],
   "schedule.update": ["แก้ไขกำหนดการ", "Edited a schedule item"],
   "schedule.delete": ["ลบกำหนดการ", "Deleted a schedule item"],
   "meeting.create": ["นัดประชุม", "Scheduled a meeting"],

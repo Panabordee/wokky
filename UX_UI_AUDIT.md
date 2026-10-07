@@ -75,3 +75,24 @@
 - ตรวจ production หลัง activate: กลุ่ม Tasks เริ่มต้นปิด และกดเปิดได้; Schedule ใช้ชื่อใหม่; ฟอร์ม Files สลับ Upload file/Paste link แล้วช่องที่เกี่ยวข้องแสดงถูกต้อง
 - ตรวจ routes ที่เข้าถึงได้บน mobile 390x844 ไม่พบ horizontal page overflow; reset viewport หลังตรวจแล้ว
 
+
+## Pengu-only cleanup 7 ต.ค. 2026
+
+- เอาหน้า Schedule, ฟอร์มสร้าง/แก้, server actions, clock และเมนูออกตามคำขอ เพราะแล็บใช้ปฏิทินงาน/ประชุม
+- Home แสดงเฉพาะประชุมที่จะถึง และไม่ดึง ScheduleEvent มาแสดงอีก
+- คงตารางเก่าไว้สำหรับประวัติข้อมูล ไม่รัน migration ลบข้อมูล
+- ยืนยันก่อนแก้ว่า /calendar?m=hello เปิดแล้ว server error; เพิ่ม validation ปี/เดือน/วันและ leap day พร้อม regression tests
+- Home ใช้ deadline logic ชุดเดียวกับ Tasks แทนปัดวันจนงานเลยกำหนดขึ้น Today
+- Checkped พักตามคำสั่งผู้ใช้ รอผู้ใช้ยืนยันว่า Pengu เสร็จสิ้นก่อน
+
+## Lab issues, profile and admin policy
+
+- เพิ่มผู้แจ้ง/ฝ่ายรับเรื่อง แผนแก้ไข วันเวลาคาดว่าจะเสร็จ และประวัติการรับ/ปฏิเสธ/แก้ไขปัญหา
+- ผู้แจ้งอย่างเดียวแก้สถานะไม่ได้; ฝ่ายรับเรื่องหรือ admin อัปเดตได้ และตรวจ version ป้องกันการเขียนทับพร้อมกัน
+- สมาชิกเลือกฝ่ายของตัวเองได้ แต่ payload เปลี่ยน role/year/head หรือ userId ไม่ส่งผล; เลือก avatar แพนกวิ้นได้สี่แบบ
+- Admin เดิมของ TechOps ถูกถอดด้วย script เปลี่ยนนโยบายครั้งเดียว; หัวหน้าชั้นปีกับไอพ่นยังเป็น admin แต่สิทธิ์แต่งตั้ง admin ตรวจหัวหน้าชั้นปีจาก roster ในฐานข้อมูล
+- Light Tasks ใช้การ์ดสีขาว พื้นหลังอ่อน และหัวสถานะเหลือง/ฟ้า/เขียว
+- Local production build ผ่าน; regression tests ของ calendar, issue permissions/ETA/conflict/rollback, self-department policy และ lab identity ผ่าน
+- Discord token เก็บเฉพาะ VM config; ส่งข้อความและเรียก /help จริงใน Bottest/#test สำเร็จ และเปลี่ยน interaction endpoint ไป pengu.snowballwy.com
+- การตรวจหน้าจริงของฟังก์ชันใหม่หลัง deploy ยังต้องทำต่อ; ผล tests ของ policy ไม่แทนการใช้งานจริงทั้งหมด
+

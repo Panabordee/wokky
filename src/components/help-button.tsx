@@ -13,7 +13,7 @@ const WEB_TIPS: [string, string][] = [
   ["โปรเจกต์: เลือกโปรเจกต์เพื่อดูงานและสมาชิก", "Projects: select a project to view its tasks and members"],
   ["หน้าแรก: สรุปงาน/นัดที่ใกล้ถึง", "Home: summary of tasks/upcoming events"],
   ["งาน: กดเปลี่ยนสถานะได้เลย", "Tasks: tap to change status directly"],
-  ["ประชุม/กำหนดการ: ดูนัดที่จะถึง", "Meetings/Schedule: see what's coming up"],
+  ["ประชุม: ดูนัดที่จะถึง", "Meetings: see what's coming up"],
 ];
 
 const BOT_TIPS: [string, string][] = [

@@ -7,6 +7,7 @@ import { canViewMeeting } from "@/lib/meeting-perms";
 import { displayName } from "@/lib/display-name";
 import { Icon } from "@/components/icon";
 import { getT } from "@/lib/i18n";
+import { taskDeadlineState } from "@/lib/task-deadline";
 
 const ORG_ROLE_LABEL: Record<string, [string, string]> = {
   PRESIDENT: ["admin", "Admin"],
@@ -18,9 +19,9 @@ const ORG_ROLE_LABEL: Record<string, [string, string]> = {
 
 function deadlineBadge(deadline: Date | null, t: (th: string, en: string) => string) {
   if (!deadline) return { label: t("ไม่มีกำหนด", "No deadline"), cls: "bg-app-surface-2 text-app-text-sub" };
-  const diffDays = Math.round((deadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0)
-    return { label: t(`เลย ${Math.abs(diffDays)} วัน`, `${Math.abs(diffDays)}d overdue`), cls: "bg-app-danger-soft text-app-danger" };
+  const { days: diffDays, overdue } = taskDeadlineState(deadline);
+  if (overdue)
+    return { label: diffDays === 0 ? t("เลยกำหนดวันนี้", "Overdue today") : t(`เลย ${Math.abs(diffDays)} วัน`, `${Math.abs(diffDays)}d overdue`), cls: "bg-app-danger-soft text-app-danger" };
   if (diffDays <= 3)
     return {
       label: diffDays === 0 ? t("วันนี้", "Today") : t(`อีก ${diffDays} วัน`, `${diffDays}d left`),
@@ -41,7 +42,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       ? undefined
       : { OR: [{ projectId: null }, { projectId: { in: user.projectIds } }, { isPublic: true }] };
 
-  const [total, done, overdue, dueSoon, latestAnnouncement, upcomingMeetings, upcomingEvents] = await Promise.all([
+  const [total, done, overdue, dueSoon, latestAnnouncement, upcomingMeetings] = await Promise.all([
     db.task.count({ where: taskWhere }),
     db.task.count({ where: { ...taskWhere, status: "DONE" } }),
     db.task.count({ where: { ...taskWhere, status: { not: "DONE" }, deadline: { lt: new Date() } } }),
@@ -57,43 +58,25 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       },
       orderBy: { createdAt: "desc" },
     }),
-    // กำหนดการที่จะถึง (requested): upcoming meetings + schedule events,
-    // merged and trimmed so the home page isn't a blank slate.
     db.meeting.findMany({
       where: { meetingAt: { gt: new Date() } },
       include: { departments: { select: { departmentId: true } } },
       orderBy: { meetingAt: "asc" },
       take: 6,
     }),
-    db.scheduleEvent.findMany({
-      where: { startTime: { gt: new Date() } },
-      orderBy: { startTime: "asc" },
-      take: 6,
-    }),
   ]);
 
   const dueSoonTasks = dueSoon.filter((t) => canViewTask(user, { projectId: t.projectId, isPublic: t.isPublic }));
 
-  type UpcomingItem = { key: string; kind: "meeting" | "event"; at: Date; title: string; location: string | null; visible: boolean };
+  type UpcomingItem = { key: string; at: Date; title: string; location: string | null; visible: boolean };
   const upcoming: UpcomingItem[] = [
     ...upcomingMeetings.map(
       (m): UpcomingItem => ({
         key: m.id,
-        kind: "meeting",
         at: m.meetingAt,
         title: m.title,
         location: m.location,
         visible: canViewMeeting(user, m.scope, m.departments.map((d) => d.departmentId)),
-      }),
-    ),
-    ...upcomingEvents.map(
-      (e): UpcomingItem => ({
-        key: e.id,
-        kind: "event",
-        at: e.startTime,
-        title: e.title,
-        location: e.location,
-        visible: true,
       }),
     ),
   ]
@@ -154,18 +137,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       </div>
 
       <section className="mt-[22px] xl:col-start-1">
-        <p className="mb-2.5 text-[13px] font-bold text-app-text-sub">{t("กำหนดการที่จะถึง", "Coming up")}</p>
+        <p className="mb-2.5 text-[13px] font-bold text-app-text-sub">{t("ประชุมที่จะถึง", "Upcoming meetings")}</p>
         <div className="grid gap-2 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
         {upcoming.map((item) => (
           <Link
             key={item.key}
-            href={item.kind === "meeting" ? "/meetings" : "/schedule"}
+            href="/meetings"
             className="hover-lift flex items-center gap-3 rounded-2xl bg-app-surface px-3.5 py-3"
           >
             <span
-              className={`flex h-9 w-9 flex-shrink-0 flex-col items-center justify-center rounded-xl ${
-                item.kind === "meeting" ? "bg-app-success-soft text-app-success" : "bg-app-accent-soft text-app-accent"
-              }`}
+              className="flex h-9 w-9 flex-shrink-0 flex-col items-center justify-center rounded-xl bg-app-success-soft text-app-success"
             >
               <span className="text-[13px] font-extrabold leading-none">{item.at.getDate()}</span>
               <span className="mt-0.5 text-[9px] font-bold leading-none">
@@ -175,20 +156,20 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold text-app-text">{item.title}</p>
               <p className="mt-0.5 text-xs text-app-text-sub">
-                {item.kind === "meeting" ? t("ประชุม", "Meeting") : t("กำหนดการ", "Schedule")} ·{" "}
+                {t("ประชุม", "Meeting")} ·{" "}
                 {item.at.toLocaleString(locale === "en" ? "en-US" : "th-TH", { timeStyle: "short" })}
                 {item.location ? ` · ${item.location}` : ""}
               </p>
             </div>
             <Icon
-              name={item.kind === "meeting" ? "groups" : "event"}
+              name="groups"
               size={20}
-              className={item.kind === "meeting" ? "text-app-success" : "text-app-accent"}
+              className="text-app-success"
             />
           </Link>
         ))}
         {upcoming.length === 0 && (
-          <p className="text-xs text-app-text-sub">{t("ไม่มีประชุมหรือกำหนดการที่จะถึง", "No upcoming meetings or schedule items")}</p>
+          <p className="text-xs text-app-text-sub">{t("ยังไม่มีประชุมที่จะถึง", "No upcoming meetings")}</p>
         )}
         </div>
       </section>

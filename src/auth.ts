@@ -104,6 +104,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         include: {
           departments: { select: { departmentId: true }, orderBy: { isPrimary: "desc" } },
           projectMemberships: { select: { projectId: true } },
+          labRosterMember: { select: { isYearHead: true } },
         },
       });
       if (dbUser) {
@@ -111,7 +112,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // year-head always reads back as PRESIDENT (and nobody else does,
         // if they were ever manually promoted then later removed from
         // either list) while whichever mechanism applies stays active.
-        const isLockedPresident = isPresidentEmail(dbUser.email);
+        const isLockedPresident = isPresidentEmail(dbUser.email) || dbUser.labRosterMember?.isYearHead === true;
         const orgRole = isLockedPresident
           ? "PRESIDENT"
           : dbUser.orgRole === "PRESIDENT"

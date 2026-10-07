@@ -6,13 +6,13 @@ import { EmptyState } from "@/components/empty-state";
 import { getT } from "@/lib/i18n";
 
 const STATUS_LABEL: Record<string, [string, string]> = {
-  OPEN: ["เปิดอยู่", "Open"],
-  IN_PROGRESS: ["กำลังดำเนินการ", "In progress"],
+  OPEN: ["รอรับเรื่อง", "Awaiting response"],
+  IN_PROGRESS: ["รับเรื่องแล้ว", "In progress"],
   RESOLVED: ["แก้แล้ว", "Resolved"],
-  DECLINED: ["ปฏิเสธ", "Declined"],
+  DECLINED: ["ไม่รับเรื่อง", "Declined"],
 };
 const STATUS_CLS: Record<string, string> = {
-  OPEN: "bg-app-danger-soft text-app-danger",
+  OPEN: "bg-app-warning-soft text-app-warning",
   IN_PROGRESS: "bg-app-accent-soft text-app-accent",
   RESOLVED: "bg-app-success-soft text-app-success",
   DECLINED: "bg-app-surface-2 text-app-text-sub",
@@ -23,7 +23,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
   if (!session) return null;
   const { t, locale } = await getT();
   const { status: statusFilterRaw } = await searchParams;
-  const statusFilter = typeof statusFilterRaw === "string" ? statusFilterRaw : null;
+  const statusFilter = typeof statusFilterRaw === "string" && Object.hasOwn(STATUS_LABEL, statusFilterRaw) ? statusFilterRaw : null;
 
   const requests = await db.helpRequest.findMany({
     where: statusFilter && statusFilter !== "all" ? { status: statusFilter as never } : undefined,
@@ -41,13 +41,11 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
     <div className="app-page">
       <div className="app-page-header">
         <div>
-          <h1 className="text-page-title text-app-text">{t("คำขอข้ามฝ่าย / แจ้งปัญหา", "Cross-department requests / issues")}</h1>
-          <p className="mt-1 text-xs text-app-text-sub">
-            {t("ขอให้อีกฝ่ายช่วยทำอะไรบางอย่าง หรือแจ้งปัญหาที่เจอ", "Ask another department for help, or report a problem")}
-          </p>
+          <h1 className="text-page-title text-app-text">{t("แจ้งปัญหาในแล็บ", "Lab issues")}</h1>
         </div>
-        <Link href="/requests/new" className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-app-accent text-app-accent-text">
+        <Link href="/requests/new" aria-label={t("แจ้งปัญหาใหม่", "Report an issue")} className="inline-flex min-h-10 flex-shrink-0 items-center gap-2 rounded-xl bg-app-accent px-4 text-sm font-bold text-app-accent-text">
           <Icon name="add" size={22} />
+          {t("แจ้งปัญหา", "Report issue")}
         </Link>
       </div>
 
@@ -69,12 +67,13 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
               <Icon name={r.kind === "ISSUE" ? "flag" : "forward_to_inbox"} size={16} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-app-text">{r.title}</p>
-              <p className="mt-0.5 truncate text-[11px] text-app-text-sub">
+              <p className="break-words text-sm font-bold text-app-text">{r.title}</p>
+              <p className="mt-1 break-words text-xs text-app-text-sub">
                 {r.raisedBy.nickname || r.raisedBy.name} → {r.targetDepartment?.name ?? "—"}
                 {r.targetProject ? ` · ${r.targetProject.name}` : ""} ·{" "}
                 {r.createdAt.toLocaleDateString(locale === "en" ? "en-US" : "th-TH", { dateStyle: "medium" })}
               </p>
+              {r.expectedResolutionAt && <p className="mt-2 text-xs font-bold text-app-accent">{t("กำหนดเสร็จ", "Expected completion")} · {r.expectedResolutionAt.toLocaleString(locale === "en" ? "en-US" : "th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" })}</p>}
             </div>
             <span className={`flex-shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_CLS[r.status]}`}>{t(...STATUS_LABEL[r.status])}</span>
           </Link>
@@ -82,10 +81,9 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
         {requests.length === 0 && (
           <EmptyState
             icon="forward_to_inbox"
-            title={t("ยังไม่มีคำขอ", "No requests yet")}
-            hint={t("เปิดคำขอแรกถ้ามีอะไรอยากให้อีกฝ่ายช่วย หรือเจอปัญหาที่อยากแจ้ง", "Open the first one if you need another department's help or want to report an issue")}
+            title={t("ยังไม่มีเรื่องแจ้ง", "No issues yet")}
             actionHref="/requests/new"
-            actionLabel={t("เปิดคำขอ", "New request")}
+            actionLabel={t("แจ้งปัญหา", "Report issue")}
           />
         )}
       </div>

@@ -2,7 +2,8 @@ import Image from "next/image";
 import { Icon } from "@/components/icon";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { updateNickname, clearAvatar, unlinkDiscord } from "./actions";
+import { updateNickname, clearAvatar, unlinkDiscord, changeMyDepartments, chooseAvatarPreset } from "./actions";
+import { AVATAR_PRESETS } from "@/lib/avatar-presets";
 import { AvatarCrop } from "@/components/avatar-crop";
 import { DiscordLinkButton } from "@/components/discord-link-button";
 import { SubmitButton } from "@/components/submit-button";
@@ -13,18 +14,20 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
   const session = await auth();
   if (!session) return null; // proxy already guards this route
   const { t } = await getT();
-  const { error } = await searchParams;
+  const { error, departmentsSaved, avatarSaved } = await searchParams;
   const errorMessage =
     error === "filetype"
       ? t("รองรับเฉพาะ JPG / PNG / WebP", "Only JPG / PNG / WebP are supported")
       : error === "filesize"
         ? t("ไฟล์ใหญ่เกิน 5MB", "File exceeds 5MB")
-        : null;
+        : error === "department" ? t("เลือกอย่างน้อยหนึ่งฝ่ายที่มีอยู่", "Choose at least one available department")
+        : error === "avatar" ? t("เลือกรูปจากรายการ", "Choose an avatar from the gallery") : null;
 
   const user = await db.user.findUniqueOrThrow({
     where: { id: session.user.id },
     include: { departments: { include: { department: true } }, discordLink: true },
   });
+  const departments = await db.department.findMany({ orderBy: { name: "asc" } });
 
   return (
     <div className="app-page">
@@ -58,6 +61,18 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
             </SubmitButton>
           </form>
         )}
+
+        <form action={chooseAvatarPreset} className="mt-5 rounded-2xl border border-app-border p-4">
+          <fieldset><legend className="text-sm font-bold text-app-text">{t("เลือกแพนกวิ้นของคุณ", "Choose your penguin")}</legend>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{AVATAR_PRESETS.map(preset => <label key={preset.id} className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-app-border bg-app-surface-2 p-3 has-[:checked]:border-app-accent has-[:checked]:bg-app-accent-soft">
+              <input type="radio" name="avatarPreset" value={preset.id} defaultChecked={user.avatarUrl === `preset:${preset.id}` || (!user.avatarUrl && preset.id === "cheeky")} required className="sr-only" />
+              <Image src={preset.src} alt="" width={88} height={88} className="h-20 w-20 object-contain" />
+              <span className="text-xs font-bold text-app-text">{t(preset.th, preset.en)}</span>
+            </label>)}</div>
+          </fieldset>
+          <SubmitButton pendingText={t("กำลังบันทึก…", "Saving…")} className="mt-4 rounded-xl bg-app-accent px-4 py-2.5 text-sm font-bold text-app-accent-text">{t("ใช้รูปนี้", "Use this avatar")}</SubmitButton>
+          {avatarSaved === "1" && <p role="status" className="mt-2 text-sm text-app-success">{t("เปลี่ยนรูปแล้ว", "Avatar updated")}</p>}
+        </form>
 
         <details className="group mt-3">
           <summary className="inline-flex cursor-pointer select-none list-none items-center gap-1 text-[11px] font-bold text-app-accent [&::-webkit-details-marker]:hidden">
@@ -99,12 +114,15 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
           </SubmitButton>
           <SuccessToast text={t("บันทึกชื่อเล่นแล้ว", "Nickname saved")} />
         </form>
-        <p className="mt-3 text-xs text-app-text-sub">
-          {t(
-            "ชื่อจริงมาจากบัญชี NaCl ติดต่อ admin หากต้องการย้ายฝ่าย",
-            "Your name comes from your NaCl account. Contact an admin to change departments.",
-          )}
-        </p>
+        <form action={changeMyDepartments} className="mt-6 rounded-2xl border border-app-border p-4">
+          <fieldset><legend className="text-sm font-bold text-app-text">{t("ฝ่ายของฉัน", "My departments")}</legend>
+            <div className="mt-3 flex flex-wrap gap-2">{departments.map(department => <label key={department.id} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-app-border bg-app-surface-2 px-3 py-2.5 text-sm text-app-text has-[:checked]:border-app-accent has-[:checked]:bg-app-accent-soft">
+              <input name="departmentIds" type="checkbox" value={department.id} defaultChecked={user.departments.some(member => member.departmentId === department.id)} className="accent-app-accent" />{department.name}
+            </label>)}</div>
+          </fieldset>
+          <SubmitButton pendingText={t("กำลังบันทึก…", "Saving…")} className="mt-4 rounded-xl bg-app-accent px-4 py-2.5 text-sm font-bold text-app-accent-text">{t("บันทึกฝ่าย", "Save departments")}</SubmitButton>
+          {departmentsSaved === "1" && <p role="status" className="mt-2 text-sm text-app-success">{t("เปลี่ยนฝ่ายแล้ว", "Departments updated")}</p>}
+        </form>
 
         <div className="mt-5 border-t border-app-border pt-4">
           <p className="text-sm font-bold text-app-text">Discord</p>

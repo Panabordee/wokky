@@ -9,6 +9,7 @@ import { logActivity } from "@/lib/activity";
 import { notifyUsers, memberIdsOfDepartments } from "@/lib/notify";
 import { emit } from "@/lib/events";
 import type { HelpRequestKind, HelpRequestStatus } from "@prisma/client";
+import { parseIssueResponse } from "@/lib/issue-response";
 
 async function requireSession() {
   const session = await auth();
@@ -27,6 +28,11 @@ export async function createHelpRequest(formData: FormData) {
   if (!title || !targetDepartmentId || !["REQUEST", "ISSUE"].includes(kind)) {
     redirect("/requests/new?error=missing");
   }
+  if (!(await db.department.findUnique({ where: { id: targetDepartmentId } })) ||
+    (targetProjectId && !(await db.project.findUnique({ where: { id: targetProjectId } })))) {
+    redirect("/requests/new?error=target");
+  }
+  if (title.length > 200 || (description?.length ?? 0) > 10000) redirect("/requests/new?error=length");
 
   const request = await db.helpRequest.create({
     data: { kind, title, description, raisedByUserId: session.user.id, targetDepartmentId, targetProjectId },
@@ -47,13 +53,12 @@ export async function createHelpRequest(formData: FormData) {
   redirect(`/requests/${request.id}`);
 }
 
-// Target department members, the person who raised it, or an admin can
-// move the status forward (or decline it).
+// Only the receiving department or an admin can make a response on its behalf.
 export async function updateHelpRequestStatus(formData: FormData) {
   const session = await requireSession();
   const id = String(formData.get("id") ?? "");
-  const status = String(formData.get("status") ?? "") as HelpRequestStatus;
-  if (!id || !["OPEN", "IN_PROGRESS", "RESOLVED", "DECLINED"].includes(status)) return;
+  const statusInput = String(formData.get("status") ?? "");
+  if (!id) return;
 
   const request = await db.helpRequest.findUniqueOrThrow({ where: { id } });
   const isAdmin = ADMIN_ROLES.includes(session.user.orgRole);
@@ -63,18 +68,30 @@ export async function updateHelpRequestStatus(formData: FormData) {
         where: { userId_departmentId: { userId: session.user.id, departmentId: request.targetDepartmentId } },
       })
     : null;
-  if (!isAdmin && !isRaiser && !isTargetMember) {
-    throw new Error("Forbidden: only the target department, the person who raised it, or an admin can update this");
+  if (!isAdmin && !isTargetMember) {
+    throw new Error("Forbidden: only the receiving department or an admin can respond");
   }
-
-  await db.helpRequest.update({
-    where: { id },
-    data: {
-      status,
-      resolvedAt: status === "RESOLVED" || status === "DECLINED" ? new Date() : null,
-      resolvedById: status === "RESOLVED" || status === "DECLINED" ? session.user.id : null,
-    },
+  const parsed = parseIssueResponse(statusInput, String(formData.get("note") ?? ""), String(formData.get("expectedResolutionAt") ?? ""));
+  if ("error" in parsed) redirect(`/requests/${id}?error=${parsed.error}`);
+  const { status, note, expectedResolutionAt } = parsed;
+  const version = String(formData.get("version") ?? "");
+  if (version !== request.updatedAt.toISOString()) redirect(`/requests/${id}?error=conflict`);
+  const changed = await db.$transaction(async tx => {
+    const result = await tx.helpRequest.updateMany({
+      where: { id, updatedAt: request.updatedAt },
+      data: {
+        status,
+        responsePlan: note,
+        expectedResolutionAt: status === "OPEN" ? null : expectedResolutionAt ?? request.expectedResolutionAt,
+        resolvedAt: status === "RESOLVED" || status === "DECLINED" ? new Date() : null,
+        resolvedById: status === "RESOLVED" || status === "DECLINED" ? session.user.id : null,
+      },
+    });
+    if (!result.count) return false;
+    await tx.helpRequestUpdate.create({ data: { requestId: id, authorId: session.user.id, status, note, expectedResolutionAt } });
+    return true;
   });
+  if (!changed) redirect(`/requests/${id}?error=conflict`);
   revalidatePath(`/requests/${id}`);
   revalidatePath("/requests");
   emit("task");
@@ -84,8 +101,9 @@ export async function updateHelpRequestStatus(formData: FormData) {
     await notifyUsers({
       userIds: [request.raisedByUserId],
       type: "task",
-      title: `อัปเดตคำขอ "${request.title}": ${status}`,
+      title: `อัปเดตเรื่อง "${request.title}": ${{ OPEN: "รอรับเรื่อง", IN_PROGRESS: "รับเรื่องแล้ว", RESOLVED: "แก้ไขแล้ว", DECLINED: "ไม่รับเรื่อง" }[status]}`,
       link: `/requests/${id}`,
     });
   }
+  redirect(`/requests/${id}?saved=1`);
 }

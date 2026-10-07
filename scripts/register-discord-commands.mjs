@@ -11,12 +11,14 @@ const env = readFileSync(new URL("../.env.local", import.meta.url), "utf8");
 const get = (key) => env.match(new RegExp(`^${key}="?([^"\n]+)"?`, "m"))?.[1];
 
 const appId = get("DISCORD_APPLICATION_ID");
-const guildId = get("DISCORD_GUILD_ID");
+// An explicit test guild leaves the production guild setting untouched.
+const guildId = process.argv[2] || get("DISCORD_GUILD_ID");
 const token = get("DISCORD_BOT_TOKEN");
 if (!appId || !guildId || !token) {
   console.error("Missing DISCORD_APPLICATION_ID / DISCORD_GUILD_ID / DISCORD_BOT_TOKEN in .env.local");
   process.exit(1);
 }
+if (!/^\d{17,20}$/.test(guildId)) throw new Error("Invalid guild ID");
 
 const commands = [
   { name: "help", description: "เปิดเมนูคำสั่งทั้งหมดจ้า กวิ้นๆ 🔥" },
@@ -59,5 +61,9 @@ const res = await fetch(`https://discord.com/api/v10/applications/${appId}/guild
   body: JSON.stringify(commands),
 });
 
-console.log(res.status, await res.text());
-if (!res.ok) process.exit(1);
+if (!res.ok) {
+  console.error("Discord command registration failed", res.status);
+  process.exit(1);
+}
+const registered = await res.json();
+console.log("DISCORD_COMMANDS_REGISTERED", guildId, registered.map(command => command.name).join(","));

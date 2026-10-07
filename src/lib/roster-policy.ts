@@ -22,7 +22,7 @@ export function matchRoster(entries: LabRosterEntry[], name: string): LabRosterE
 }
 
 export function rosterAdmin(entry: LabRosterEntry): boolean {
-  return entry.isYearHead || entry.departments.includes("TechOps");
+  return entry.isYearHead;
 }
 
 export function rosterPendingEmail(entry: LabRosterEntry): string {

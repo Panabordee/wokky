@@ -5,6 +5,7 @@ import { canViewAllTasks, canViewTask } from "@/lib/permissions";
 import { canViewMeeting } from "@/lib/meeting-perms";
 import { Icon } from "@/components/icon";
 import { getT } from "@/lib/i18n";
+import { calendarSelection } from "@/lib/calendar-selection";
 
 const WEEKDAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const WEEKDAYS_EN = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -30,9 +31,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const months = locale === "en" ? EN_MONTHS : THAI_MONTHS;
 
   const now = new Date();
-  const year = y ? Number(y) : now.getFullYear();
-  const month = m ? Number(m) - 1 : now.getMonth(); // 0-indexed internally
-  const selectedDay = typeof day === "string" ? Number(day) : null;
+  const { year, month, selectedDay } = calendarSelection({ y, m, day }, now);
 
   const firstOfMonth = new Date(year, month, 1);
   const daysInMonth = new Date(year, month + 1, 0).getDate();

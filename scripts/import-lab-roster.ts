@@ -29,8 +29,7 @@ async function main() {
       const matchingUsers = users.filter(user => matchRosterName([member], user.name));
       if (matchingUsers.length > 1) throw new Error("Multiple existing users match one roster member");
       const user = matchingUsers[0];
-      const admin = member.isYearHead || member.departments.includes("TechOps");
-      const role = admin ? "VICE_PRESIDENT" : "MEMBER";
+      const role = member.isYearHead ? "PRESIDENT" : "MEMBER";
       const id = "lab-" + createHash("sha256").update(normalizeRosterName(member.name)).digest("hex").slice(0, 24);
       const previous = await tx.labRosterMember.findUnique({ where: { id } });
       if (previous?.userId && user && previous.userId !== user.id) throw new Error("Existing roster link conflicts");
@@ -47,7 +46,7 @@ async function main() {
       if (user && !user.deletedAt) {
         await tx.user.update({ where: { id: user.id }, data: {
           yearLevel: member.year, nickname: user.nickname ?? member.nickname,
-          orgRole: presidents.includes(user.email.toLowerCase()) ? "PRESIDENT" : role,
+            orgRole: presidents.includes(user.email.toLowerCase()) || member.isYearHead ? "PRESIDENT" : user.orgRole,
         } });
         for (const [index, name] of member.departments.entries()) {
           const department = await tx.department.upsert({ where: { name }, update: {}, create: { name } });
@@ -58,6 +57,6 @@ async function main() {
     }
   }, { timeout: 30000 });
   const counts = await db.labRosterMember.groupBy({ by: ["yearLevel"], _count: true });
-  console.log(JSON.stringify({ roster: members.length, admins: members.filter(member => member.isYearHead || member.departments.includes("TechOps")).length, years: counts }));
+  console.log(JSON.stringify({ roster: members.length, yearHeads: members.filter(member => member.isYearHead).length, years: counts }));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect());

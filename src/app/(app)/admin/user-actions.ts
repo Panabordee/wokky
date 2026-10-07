@@ -8,7 +8,8 @@ import { logActivity } from "@/lib/activity";
 import { Prisma } from "@prisma/client";
 import { auth, deriveYearLevel, isPresidentEmail } from "@/auth";
 import { db } from "@/lib/db";
-import { canChangeOrgRole, canGrantSecondDepartment, canManageUsers } from "@/lib/permissions";
+import { canGrantSecondDepartment, canManageUsers } from "@/lib/permissions";
+import { isYearHeadUser } from "@/lib/admin-grants";
 import { setRegistrationOpen } from "@/lib/registration";
 import type { OrgRole, YearLevel } from "@prisma/client";
 
@@ -36,7 +37,7 @@ export async function updateUser(formData: FormData) {
 
   const target = await db.user.findUnique({
     where: { id: userId },
-    select: { orgRole: true, email: true },
+    select: { orgRole: true, email: true, labRosterMember: { select: { isYearHead: true } } },
   });
   if (!target) return;
 
@@ -44,12 +45,13 @@ export async function updateUser(formData: FormData) {
   // Anyone else picked as admin is rejected (env self-heal would silently
   // downgrade them anyway — better to fail loudly here).
   const effectiveRole = (orgRole || target.orgRole) as OrgRole;
-  if (effectiveRole === "PRESIDENT" && !isPresidentEmail(target.email)) {
+  const targetLocked = isPresidentEmail(target.email) || target.labRosterMember?.isYearHead === true;
+  if (effectiveRole === "PRESIDENT" && !targetLocked) {
     redirect("/admin?tab=users&error=locked");
   }
   // The locked president can't be demoted (the env self-heals anyway —
   // block it here so the panel never lies).
-  if (orgRole && orgRole !== "PRESIDENT" && isPresidentEmail(target.email)) {
+  if (orgRole && orgRole !== "PRESIDENT" && targetLocked) {
     redirect("/admin?tab=users&error=locked");
   }
 
@@ -57,30 +59,13 @@ export async function updateUser(formData: FormData) {
 
   if (orgRole) {
     if (!VALID_ROLES.includes(orgRole as OrgRole)) return;
-    if (!canChangeOrgRole({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
-      throw new Error("Forbidden");
+    if (orgRole !== target.orgRole && !(await isYearHeadUser(session.user.id))) {
+      throw new Error("Forbidden: only a year head can change roles");
     }
     ops.push(db.user.update({ where: { id: userId }, data: { orgRole: orgRole as OrgRole } }));
   }
 
-  if (effectiveRole === "PRESIDENT") {
-    // Policy: the president is ALWAYS a member of ฝ่ายบริหาร (primary).
-    // The department is auto-created on first need and replaces every
-    // other membership.
-    const adminDept = await db.department.upsert({
-      where: { name: "ฝ่ายบริหาร" },
-      update: {},
-      create: { name: "ฝ่ายบริหาร" },
-    });
-    ops.push(db.userDepartment.deleteMany({ where: { userId } }));
-    ops.push(
-      db.userDepartment.upsert({
-        where: { userId_departmentId: { userId, departmentId: adminDept.id } },
-        update: { isPrimary: true },
-        create: { userId, departmentId: adminDept.id, isPrimary: true },
-      }),
-    );
-  } else {
+  {
     if (primaryDepartmentId) {
       ops.push(
         db.userDepartment.deleteMany({ where: { userId, isPrimary: true } }),
@@ -148,7 +133,7 @@ export async function removeDepartment(formData: FormData) {
 // first Google sign-in the row is found by email and completed with their
 // real Google profile. googleSub gets a unique placeholder until then.
 export async function addUser(formData: FormData) {
-  await requireUserManager();
+  const session = await requireUserManager();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   // Not the org's ALLOWED_EMAIL_REGEX on purpose — this is the mechanism
   // for granting a special-case exception outside that pattern (see
@@ -158,6 +143,7 @@ export async function addUser(formData: FormData) {
 
   const orgRole = String(formData.get("orgRole") ?? "MEMBER") as OrgRole;
   if (!VALID_ROLES.includes(orgRole) || orgRole === "PRESIDENT") redirect("/admin?tab=users&error=email");
+  if (orgRole !== "MEMBER" && !(await isYearHeadUser(session.user.id))) throw new Error("Forbidden: only a year head can assign roles");
 
   const yearLevelRaw = String(formData.get("yearLevel") ?? "");
   const yearLevel: YearLevel | null =
@@ -197,7 +183,7 @@ export async function deleteUser(formData: FormData) {
   if (!target) return;
   // The locked president account is the system root — deleting it would
   // break the org's ability to administer anything.
-  if (isPresidentEmail(target.email)) return;
+  if (isPresidentEmail(target.email) || await isYearHeadUser(userId)) return;
   if (target.deletedAt) return; // already soft-deleted
 
   // SOFT delete: the row stays so past comments/records render as

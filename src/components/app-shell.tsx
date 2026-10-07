@@ -17,9 +17,9 @@ const NAV_ITEMS = [
   { href: "/projects", icon: "view_kanban", th: "โปรเจกต์", en: "Projects" },
   { href: "/tasks", icon: "checklist", th: "งาน", en: "Tasks" },
   { href: "/calendar", icon: "calendar_month", th: "ปฏิทิน", en: "Calendar" },
-  { href: "/schedule", icon: "schedule", th: "กำหนดการ", en: "Schedule" },
   { href: "/meetings", icon: "groups", th: "ประชุม", en: "Meetings" },
   { href: "/board", icon: "folder_open", th: "ไฟล์", en: "Files" },
+  { href: "/requests", icon: "support_agent", th: "แจ้งปัญหา", en: "Issues" },
 ];
 
 const ROLE_LABEL: Record<string, [string, string]> = {

@@ -31,6 +31,7 @@ export type ActivityAction =
   | "user.delete"
   | "user.update"
   | "user.department.remove"
+  | "user.department.self"
   | "registration.toggle"
   | "announcement.create"
   | "announcement.update"

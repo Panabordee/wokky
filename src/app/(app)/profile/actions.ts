@@ -10,6 +10,39 @@ import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { logActivity } from "@/lib/activity";
 import { emit } from "@/lib/events";
+import { AVATAR_PRESETS } from "@/lib/avatar-presets";
+
+export async function changeMyDepartments(formData: FormData) {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+  const ids = [...new Set(formData.getAll("departmentIds").map(String))];
+  const departments = await db.department.findMany({ where: { id: { in: ids } } });
+  if (!ids.length || departments.length !== ids.length) redirect("/profile?error=department");
+  await db.$transaction(async tx => {
+    // Serialize concurrent edits of this user's membership, without changing their role.
+    await tx.user.update({ where: { id: session.user.id }, data: { updatedAt: new Date() } });
+    await tx.userDepartment.deleteMany({ where: { userId: session.user.id } });
+    await tx.userDepartment.createMany({ data: ids.map((departmentId, index) => ({ userId: session.user.id, departmentId, isPrimary: index === 0 })) });
+    await tx.labRosterMember.updateMany({ where: { userId: session.user.id }, data: { departmentNames: departments.map(department => department.name) } });
+  });
+  revalidatePath("/", "layout");
+  emit("users");
+  await logActivity("user.department.self", departments.map(department => department.name).join(", "), session.user.id);
+  redirect("/profile?departmentsSaved=1");
+}
+
+export async function chooseAvatarPreset(formData: FormData) {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+  const preset = String(formData.get("avatarPreset") ?? "");
+  if (!AVATAR_PRESETS.some(avatar => avatar.id === preset)) redirect("/profile?error=avatar");
+  const previous = await db.user.findUniqueOrThrow({ where: { id: session.user.id }, select: { avatarUrl: true } });
+  await db.user.update({ where: { id: session.user.id }, data: { avatarUrl: `preset:${preset}` } });
+  if (previous.avatarUrl?.startsWith("avatars/")) await deleteUploadedFile(previous.avatarUrl);
+  revalidatePath("/", "layout"); emit("users");
+  await logActivity("avatar.update", preset);
+  redirect("/profile?avatarSaved=1");
+}
 
 // Real name and studentId are locked — derived from the Google account /
 // verified email respectively, not user-editable. Nickname is the only

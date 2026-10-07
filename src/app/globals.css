@@ -701,3 +701,18 @@ details[open] > *:not(summary) {
   from { opacity: 0; translate: 0 -4px; }
   to { opacity: 1; translate: 0 0; }
 }
+
+/* A paper board in daylight: distinct white cards and soft status colors. */
+.worky-workspace[data-scene=day]:has(.worky-tasks-page) { background: radial-gradient(ellipse at 85% 8%,#e8f0ff88,transparent 55%),#f4f7fb; }
+.worky-workspace[data-scene=day] .worky-tasks-page { --app-bg:#f8fafc; --app-surface:#fff; --app-surface-2:#f0f4f9; --app-border:#d9e2ed; --app-text:#24364a; --app-text-sub:#5b6d83; --app-accent:#2865c7; --app-accent-soft:#e6efff; --app-warning:#825a19; --app-warning-soft:#fff0c9; --app-success:#267653; --app-success-soft:#dcf3e6; }
+.worky-workspace[data-scene=day] .worky-tasks-page .app-page-header { background:linear-gradient(110deg,#fff 45%,#edf4ff); box-shadow:0 5px 20px #2d527d08; }
+.worky-workspace[data-scene=day] .worky-tasks-page .worky-task-status { background:#fff; border:1px solid #d9e2ed; box-shadow:0 4px 14px #273e5b09; }
+.worky-workspace[data-scene=day] .worky-tasks-page .worky-task-row { background:#fff; box-shadow:0 2px 8px #2d527d06; border-top:1px solid #e8edf4; border-right:1px solid #e8edf4; border-bottom:1px solid #e8edf4; }
+.worky-workspace[data-scene=day] .worky-tasks-page .worky-task-status[data-status=TODO] { border-top:3px solid #d8ad42; }
+.worky-workspace[data-scene=day] .worky-tasks-page .worky-task-status[data-status=IN_PROGRESS] { border-top:3px solid #5591e8; }
+.worky-workspace[data-scene=day] .worky-tasks-page .worky-task-status[data-status=DONE] { border-top:3px solid #67ad8a; }
+@media(prefers-color-scheme:light) {
+ .worky-workspace[data-scene=auto]:has(.worky-tasks-page) { background:#f4f7fb; }
+ .worky-workspace[data-scene=auto] .worky-tasks-page { --app-bg:#f8fafc; --app-surface:#fff; --app-surface-2:#f0f4f9; --app-border:#d9e2ed; --app-text:#24364a; --app-text-sub:#5b6d83; --app-accent-soft:#e6efff; --app-warning-soft:#fff0c9; --app-success-soft:#dcf3e6; }
+ .worky-workspace[data-scene=auto] .worky-tasks-page .worky-task-row { background:#fff; }
+}

@@ -12,7 +12,7 @@ export default function Loading() {
   }, []);
   if (!visible) return null;
   return <div role="status" className="worky-loading-state">
-    <PenguinSpinner size={100} />
+    <PenguinSpinner size={160} />
     <span>{t("กำลังโหลด", "Loading")}</span>
     <span className="worky-loading-dots" aria-hidden="true"><i /><i /><i /></span>
   </div>;

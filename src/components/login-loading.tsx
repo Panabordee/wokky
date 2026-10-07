@@ -14,7 +14,7 @@ export function LoginLoading({ label }: { label: string }) {
     setTheme({ "--pengu-panel": style.getPropertyValue("--pengu-panel"), "--worky-title": style.getPropertyValue("--worky-title") } as CSSProperties);
   }, [pending]);
   return <><span ref={themeAnchor} hidden />{pending && createPortal(<div role="status" aria-live="polite" aria-busy="true" className="worky-login-loading" style={theme}>
-    <PenguinSpinner size={144} />
+    <PenguinSpinner size={240} />
     <p>{label}</p>
   </div>, document.body)}</>;
 }

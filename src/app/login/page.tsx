@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { signIn } from "@/auth";
 import { SubmitButton } from "@/components/submit-button";
+import { LoginLoading } from "@/components/login-loading";
 import { getT } from "@/lib/i18n";
 import { PenguMascot, PenguScene, WorkyLoginScene, WorkyCloudSwitch } from "@/components/pengu-mascot";
 
@@ -26,7 +27,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="pengu-entry-action">
         <h1 className="pengu-entry-title pengu-login-title">Login</h1>
         {authConfigured ? <form action={async () => { "use server"; await signIn("authentik", { redirectTo: "/" }); }}>
-          <SubmitButton penguinPending pendingText={t("กำลังเข้าสู่ระบบ…", "Signing in…")} className="pengu-entry-button">
+          <LoginLoading label={t("กำลังเข้าสู่ระบบ…", "Signing in…")} />
+          <SubmitButton hidePendingSpinner pendingText={t("กำลังเข้าสู่ระบบ…", "Signing in…")} className="pengu-entry-button">
             {t("เข้าสู่ระบบด้วย authentik", "Continue with authentik")}<span className="worky-login-arrow" aria-hidden="true">↗</span>
           </SubmitButton>
         </form> : <a href="https://pengu.snowballwy.com/login" className="pengu-entry-button">{t("เข้าสู่ระบบ Worky", "Sign in to Worky")}<span className="worky-login-arrow" aria-hidden="true">↗</span></a>}

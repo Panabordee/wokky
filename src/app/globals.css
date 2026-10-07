@@ -5,8 +5,9 @@
 .worky-heading-art-halo { position: absolute; inset: 13px 0 5px; border-radius: 50%; background: radial-gradient(ellipse at 38% 30%, var(--app-accent-soft), transparent 74%); border-bottom: 2px solid var(--app-border); }
 .worky-heading-art-front { position: absolute; width: 67px; height: 67px; object-fit: contain; bottom: 2px; left: 0; filter: drop-shadow(0 4px 2px rgb(30 70 110 / .12)); }
 .worky-heading-art-back { position: absolute; width: 48px; height: 48px; object-fit: contain; top: 1px; right: 0; }
-.worky-penguin-spinner { flex-shrink: 0; object-fit: contain; animation: worky-penguin-spin 1.2s linear infinite; }
+.worky-penguin-spinner { display: block; flex-shrink: 0; overflow: visible; user-select: none; pointer-events: none; transform-origin: center; animation: worky-penguin-spin 1.2s linear infinite; }
 @keyframes worky-penguin-spin { to { transform: rotate(360deg); } }
+.worky-login-loading { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: radial-gradient(ellipse at 50% 42%,#75bce51a,transparent 65%),var(--pengu-panel,#d7ebf8); color: var(--worky-title,var(--app-text)); font-weight: 700; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .worky-penguin-spinner { animation: none; } }
 .worky-avatar-choice:has(input:focus-visible) { outline: 3px solid var(--app-accent); outline-offset: 3px; }
 .worky-avatar-choice { position: relative; }
@@ -86,7 +87,7 @@
 .pengu-entry-button:hover { filter: brightness(1.04); transform: translateY(-2px); box-shadow: inset 0 2px 0 #ffffff50,0 8px 0 var(--pengu-button-depth),0 16px 24px #2a6ac338; }
 .pengu-entry-button:active { transform: translateY(5px); box-shadow: inset 0 1px 0 #ffffff20,0 1px 0 var(--pengu-button-depth),0 4px 9px #2a6ac325; }
 .pengu-entry-button:focus-visible { outline: 3px solid var(--app-text); outline-offset: 4px; }
-.pengu-entry-button > .inline-flex { width: 100%; min-height: 30px; line-height: 1.4; }
+.pengu-entry-button > .inline-flex { width: 100%; min-height: 32px; line-height: 1.4; user-select: none; }
 .worky-login-world { position: relative; isolation: isolate; min-height: 100svh; padding: 1px 0; overflow: hidden; background: radial-gradient(ellipse at 8% 85%,#467fa52b,transparent 45%),radial-gradient(ellipse at 95% 15%,#9b85d82a,transparent 44%),var(--app-bg); }
 .worky-stardust { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .worky-stardust i { position: absolute; left: var(--star-x); top: var(--star-y); width: 3px; height: 3px; border-radius: 50%; background: #8fc5e4; box-shadow: 0 0 10px #a2c9ff80; animation: worky-twinkle 7s ease-in-out var(--star-delay) infinite; }

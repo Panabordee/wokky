@@ -1,8 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { db } from "@/lib/db";
+import { taskVisibility } from "@/lib/visibility";
 import { auth } from "@/auth";
-import { ADMIN_ROLES, canViewAllTasks, canViewTask } from "@/lib/permissions";
+import { ADMIN_ROLES, canViewTask } from "@/lib/permissions";
 import { canViewMeeting } from "@/lib/meeting-perms";
 import { displayName } from "@/lib/display-name";
 import { Icon } from "@/components/icon";
@@ -35,12 +36,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   if (!session) return null; // proxy already guards this route
   const { t, locale } = await getT();
   const user = { orgRole: session.user.orgRole, departmentIds: session.user.departmentIds, projectIds: session.user.projectIds };
-  // Org-wide tasks (no project link) are visible to everyone; a member
-  // with no project memberships sees everything, same as an admin.
-  const taskWhere =
-    canViewAllTasks(user) || user.projectIds.length === 0
-      ? undefined
-      : { OR: [{ projectId: null }, { projectId: { in: user.projectIds } }, { isPublic: true }] };
+  const taskWhere = taskVisibility(user);
 
   const receivingWhere = ADMIN_ROLES.includes(user.orgRole) ? {} : { targetDepartmentId: { in: user.departmentIds } };
   const [total, done, overdue, dueSoon, latestAnnouncement, upcomingMeetings, awaitingCount, receivedIssues] = await Promise.all([

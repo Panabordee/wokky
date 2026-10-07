@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { projectVisibility } from "@/lib/visibility";
 import { canManageProject } from "@/lib/project-permissions";
 import { logActivity } from "@/lib/activity";
 import { notifyUsers } from "@/lib/notify";
@@ -11,7 +12,7 @@ import { emit } from "@/lib/events";
 
 async function requireSession() {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   return session;
 }
 
@@ -56,6 +57,9 @@ export async function requestToJoin(formData: FormData) {
   const projectId = String(formData.get("projectId") ?? "");
   const message = String(formData.get("message") ?? "").trim() || null;
   if (!projectId) return;
+
+  const joinable = await db.project.findFirst({ where: { AND: [{ id: projectId, status: "OPEN" }, projectVisibility(session.user)] }, select: { id: true } });
+  if (!joinable) throw new Error("Forbidden: project is not open or not visible");
 
   const alreadyMember = await db.projectMember.findUnique({
     where: { projectId_userId: { projectId, userId: session.user.id } },

@@ -14,6 +14,7 @@ export function SubmitButton({
   name,
   value,
   ariaLabel,
+  ariaPressed,
   hidePendingSpinner = false,
 }: {
   children: React.ReactNode;
@@ -23,12 +24,13 @@ export function SubmitButton({
   name?: string;
   value?: string;
   ariaLabel?: string;
+  ariaPressed?: boolean;
   hidePendingSpinner?: boolean;
 }) {
   const { pending } = useFormStatus();
   const t = useT();
   return (
-    <button type="submit" name={name} value={value} aria-label={ariaLabel} aria-busy={pending || undefined} disabled={disabled || pending} className={className}>
+    <button type="submit" name={name} value={value} aria-label={ariaLabel} aria-pressed={ariaPressed} aria-busy={pending || undefined} disabled={disabled || pending} className={className}>
       {pending ? (
         <span className="inline-flex items-center justify-center gap-1.5">
           {!hidePendingSpinner && <span className="h-3.5 w-3.5 flex-shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent opacity-70" />}

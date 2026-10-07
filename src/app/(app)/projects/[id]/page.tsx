@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { projectVisibility, taskVisibility } from "@/lib/visibility";
 import { displayName } from "@/lib/display-name";
 import { canManageProject } from "@/lib/project-permissions";
 import { requestToJoin, decideJoinRequest, removeMember, leaveProject, updateProjectStatus } from "../actions";
@@ -25,13 +26,13 @@ export default async function ProjectDetailPage({ params }: PageProps<"/projects
   if (!session) return null;
   const { t: tr } = await getT();
 
-  const project = await db.project.findUnique({
-    where: { id },
+  const project = await db.project.findFirst({
+    where: { AND: [{ id }, projectVisibility(session.user)] },
     include: {
       members: { include: { user: true }, orderBy: { role: "asc" } },
       requiredDepartments: { include: { department: true } },
       joinRequests: { where: { status: "PENDING" }, include: { user: true } },
-      tasks: { orderBy: { deadline: "asc" } },
+      tasks: { where: taskVisibility(session.user), orderBy: { deadline: "asc" } },
       createdBy: true,
     },
   });

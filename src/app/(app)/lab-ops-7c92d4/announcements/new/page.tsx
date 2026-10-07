@@ -12,7 +12,7 @@ const ERROR_MESSAGES: Record<string, [string, string]> = {
   filetype: ["อนุญาตเฉพาะไฟล์ PDF, Excel (.xls .xlsx) หรือ Word (.doc .docx) เท่านั้น", "Only PDF, Excel (.xls .xlsx), or Word (.doc .docx) files are allowed"],
 };
 
-export default async function NewAnnouncementPage({ searchParams }: PageProps<"/admin/announcements/new">) {
+export default async function NewAnnouncementPage({ searchParams }: PageProps<"/lab-ops-7c92d4/announcements/new">) {
   const { error } = await searchParams;
   const session = await auth();
   if (!session) return null; // proxy already guards this route

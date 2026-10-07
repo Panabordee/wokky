@@ -15,7 +15,7 @@ import type { OrgRole, YearLevel } from "@prisma/client";
 
 async function requireUserManager() {
   const session = await auth();
-  if (!session || !canManageUsers({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
+  if (!session || session.user.deleted || !canManageUsers({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
     throw new Error("Forbidden: only president/vice-president can manage users");
   }
   return session;
@@ -47,12 +47,12 @@ export async function updateUser(formData: FormData) {
   const effectiveRole = (orgRole || target.orgRole) as OrgRole;
   const targetLocked = isPresidentEmail(target.email) || target.labRosterMember?.isYearHead === true;
   if (effectiveRole === "PRESIDENT" && !targetLocked) {
-    redirect("/admin?tab=users&error=locked");
+    redirect("/lab-ops-7c92d4?tab=users&error=locked");
   }
   // The locked president can't be demoted (the env self-heals anyway —
   // block it here so the panel never lies).
   if (orgRole && orgRole !== "PRESIDENT" && targetLocked) {
-    redirect("/admin?tab=users&error=locked");
+    redirect("/lab-ops-7c92d4?tab=users&error=locked");
   }
 
   const ops: Prisma.PrismaPromise<unknown>[] = [];
@@ -98,7 +98,7 @@ export async function updateUser(formData: FormData) {
 
   if (ops.length > 0) {
     await db.$transaction(ops);
-    revalidatePath("/admin");
+    revalidatePath("/lab-ops-7c92d4");
     emit("users");
     const changed: string[] = [];
     if (orgRole) changed.push(`role=${orgRole}`);
@@ -112,7 +112,7 @@ export async function toggleRegistration(formData: FormData) {
   await requireUserManager();
   const isOpen = String(formData.get("isOpen") ?? "") === "true";
   await setRegistrationOpen(isOpen);
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("users");
   await logActivity("registration.toggle", isOpen ? "เปิดรับสมัคร" : "ปิดรับสมัคร");
 }
@@ -123,7 +123,7 @@ export async function removeDepartment(formData: FormData) {
   const departmentId = String(formData.get("departmentId") ?? "");
   if (!userId || !departmentId) return;
   await db.userDepartment.deleteMany({ where: { userId, departmentId } });
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("users");
   await logActivity("user.department.remove", departmentId, userId);
 }
@@ -139,10 +139,10 @@ export async function addUser(formData: FormData) {
   // for granting a special-case exception outside that pattern (see
   // auth.ts's signIn callback: an admin-created row bypasses the regex).
   // Just a sanity check on the shape of an email.
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect("/admin?tab=users&error=email");
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect("/lab-ops-7c92d4?tab=users&error=email");
 
   const orgRole = String(formData.get("orgRole") ?? "MEMBER") as OrgRole;
-  if (!VALID_ROLES.includes(orgRole) || orgRole === "PRESIDENT") redirect("/admin?tab=users&error=email");
+  if (!VALID_ROLES.includes(orgRole) || orgRole === "PRESIDENT") redirect("/lab-ops-7c92d4?tab=users&error=email");
   if (orgRole !== "MEMBER" && !(await isYearHeadUser(session.user.id))) throw new Error("Forbidden: only a year head can assign roles");
 
   const yearLevelRaw = String(formData.get("yearLevel") ?? "");
@@ -164,14 +164,14 @@ export async function addUser(formData: FormData) {
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      redirect("/admin?tab=users&error=exists");
+      redirect("/lab-ops-7c92d4?tab=users&error=exists");
     }
     throw err;
   }
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("users");
   await logActivity("user.create", email);
-  redirect("/admin?tab=users");
+  redirect("/lab-ops-7c92d4?tab=users");
 }
 
 export async function deleteUser(formData: FormData) {
@@ -189,7 +189,7 @@ export async function deleteUser(formData: FormData) {
   // SOFT delete: the row stays so past comments/records render as
   // "ผู้ใช้ที่ถูกลบ (รหัส)" — sign-in is blocked by the signIn callback.
   await db.user.update({ where: { id: userId }, data: { deletedAt: new Date() } });
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("users");
   await logActivity("user.delete", target.email, userId);
 }
@@ -202,7 +202,7 @@ export async function restoreUser(formData: FormData) {
   const target = await db.user.findUnique({ where: { id: userId } });
   if (!target || !target.deletedAt) return;
   await db.user.update({ where: { id: userId }, data: { deletedAt: null } });
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("users");
   await logActivity("user.restore", target.email, userId);
 }
@@ -233,7 +233,7 @@ export async function hardDeleteUser(formData: FormData) {
     db.taskComment.deleteMany({ where: { authorId: userId } }),
     db.user.delete({ where: { id: userId } }),
   ]);
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("users");
   await logActivity("user.hard_delete", target.email, userId);
 }

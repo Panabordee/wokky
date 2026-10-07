@@ -2,6 +2,7 @@ import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { taskVisibility, projectVisibility } from "@/lib/visibility";
 import { canViewAllTasks, canViewTask } from "@/lib/permissions";
 import type { TaskStatus } from "@prisma/client";
 import { Icon } from "@/components/icon";
@@ -111,14 +112,10 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
   const user = { orgRole: session.user.orgRole, departmentIds: session.user.departmentIds, projectIds: session.user.projectIds };
   const seeAll = canViewAllTasks(user);
-  // A member with no project memberships at all views everything read-only,
-  // same as an admin would (see permissions.ts canViewTask).
-  const viewAllTasks = seeAll || user.projectIds.length === 0;
+  const viewAllTasks = seeAll;
 
   const allTasks = await db.task.findMany({
-    where: viewAllTasks
-      ? {}
-      : { OR: [{ projectId: null }, { isPublic: true }, { projectId: { in: user.projectIds } }] },
+    where: taskVisibility(user),
     include: { project: true },
     orderBy: { deadline: "asc" },
   });
@@ -140,7 +137,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
   const projectLabel = (task: TaskWithProject) => task.project?.name ?? t("ทุกฝ่าย", "All departments");
 
-  const projects = await db.project.findMany({ orderBy: { name: "asc" } });
+  const projects = await db.project.findMany({ where: projectVisibility(session.user), orderBy: { name: "asc" } });
   const filterProjects = viewAllTasks ? projects : projects.filter((p) => user.projectIds.includes(p.id));
 
   // Any project member (or admin) can create a task somewhere.

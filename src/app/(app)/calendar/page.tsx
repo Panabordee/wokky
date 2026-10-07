@@ -2,7 +2,8 @@ import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { canViewAllTasks, canViewTask } from "@/lib/permissions";
+import { taskVisibility } from "@/lib/visibility";
+import { canViewTask } from "@/lib/permissions";
 import { canViewMeeting } from "@/lib/meeting-perms";
 import { Icon } from "@/components/icon";
 import { getT } from "@/lib/i18n";
@@ -43,15 +44,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const rangeEnd = new Date(year, month + 1, 1);
 
   const user = { orgRole: session.user.orgRole, departmentIds: session.user.departmentIds, projectIds: session.user.projectIds };
-  // Org-wide tasks (no project link) appear on everyone's calendar; a
-  // member with no project memberships sees everything, same as an admin.
-  const viewAllTasks = canViewAllTasks(user) || user.projectIds.length === 0;
-  const taskWhere = viewAllTasks
-    ? { deadline: { gte: rangeStart, lt: rangeEnd } }
-    : {
-        deadline: { gte: rangeStart, lt: rangeEnd },
-        OR: [{ projectId: null }, { projectId: { in: user.projectIds } }, { isPublic: true }],
-      };
+  const taskWhere = { ...taskVisibility(user), deadline: { gte: rangeStart, lt: rangeEnd } };
 
   const tasks = await db.task.findMany({
     where: taskWhere,

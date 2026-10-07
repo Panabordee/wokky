@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { issueVisibility } from "@/lib/visibility";
 import { ADMIN_ROLES } from "@/lib/permissions";
 import { displayName } from "@/lib/display-name";
 import { Icon } from "@/components/icon";
@@ -30,7 +31,7 @@ export default async function RequestDetailPage({ params, searchParams }: PagePr
   const session = await auth();
   if (!session) return null;
   const { t, locale } = await getT();
-  const request = await db.helpRequest.findUnique({ where: { id }, include: {
+  const request = await db.helpRequest.findFirst({ where: { AND: [{ id }, issueVisibility(session.user)] }, include: {
     raisedBy: true, targetDepartment: true, targetProject: true,
     updates: { include: { author: true }, orderBy: { createdAt: "desc" } },
   } });

@@ -1,4 +1,6 @@
 import NextAuth from "next-auth";
+import { cookies } from "next/headers";
+import { ADMIN_VIEW_COOKIE, effectiveRole } from "@/lib/admin-view";
 import { db } from "@/lib/db";
 import { isRegistrationOpen } from "@/lib/registration";
 import { signInLabMember } from "@/lib/lab-sign-in";
@@ -119,7 +121,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             ? "MEMBER"
             : dbUser.orgRole;
         token.id = dbUser.id;
-        token.orgRole = orgRole;
+        token.orgRole = dbUser.deletedAt ? "MEMBER" : orgRole;
         token.yearLevel = dbUser.yearLevel;
         token.nickname = dbUser.nickname;
         token.departmentIds = dbUser.departments.map((d) => d.departmentId);
@@ -128,13 +130,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Only relevant before registration, but cheap enough to always
         // refresh alongside everything else here.
         token.registrationOpen = await isRegistrationOpen();
+      } else {
+        // A hard-deleted account must not retain old memberships/admin claims.
+        token.deleted = true;
+        token.orgRole = "MEMBER";
+        token.departmentIds = [];
+        token.projectIds = [];
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
-        session.user.orgRole = token.orgRole as OrgRole;
+        session.user.realOrgRole = token.orgRole as OrgRole;
+        let view: string | undefined;
+        // Proxy can resolve a session outside the Server Component cookie store.
+        try { view = (await cookies()).get(ADMIN_VIEW_COOKIE)?.value; } catch { view = undefined; }
+        session.user.orgRole = effectiveRole(session.user.realOrgRole, view);
+        session.user.viewAsUser = session.user.orgRole !== session.user.realOrgRole;
         session.user.yearLevel = token.yearLevel ?? null;
         session.user.nickname = token.nickname ?? null;
         session.user.departmentIds = token.departmentIds ?? [];

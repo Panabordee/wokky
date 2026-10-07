@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { projectVisibility } from "@/lib/visibility";
 import { Icon } from "@/components/icon";
 import { EmptyState } from "@/components/empty-state";
 import { getT } from "@/lib/i18n";
@@ -28,6 +29,7 @@ export default async function ProjectsPage() {
   const { t } = await getT();
 
   const projects = await db.project.findMany({
+    where: projectVisibility(session.user),
     orderBy: { createdAt: "desc" },
     include: {
       members: { include: { user: true } },

@@ -14,7 +14,7 @@ import { AVATAR_PRESETS } from "@/lib/avatar-presets";
 
 export async function changeMyDepartments(formData: FormData) {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   const ids = [...new Set(formData.getAll("departmentIds").map(String))];
   const departments = await db.department.findMany({ where: { id: { in: ids } } });
   if (!ids.length || departments.length !== ids.length) redirect("/profile?error=department");
@@ -35,7 +35,7 @@ export async function changeMyDepartments(formData: FormData) {
 
 export async function chooseAvatarPreset(formData: FormData) {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   const preset = String(formData.get("avatarPreset") ?? "");
   if (!AVATAR_PRESETS.some(avatar => avatar.id === preset)) redirect("/profile?error=avatar");
   const previous = await db.user.findUniqueOrThrow({ where: { id: session.user.id }, select: { avatarUrl: true } });
@@ -51,7 +51,7 @@ export async function chooseAvatarPreset(formData: FormData) {
 // thing someone can change about their own identity.
 export async function updateNickname(formData: FormData) {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
 
   const nickname = String(formData.get("nickname") ?? "").trim();
   await db.user.update({ where: { id: session.user.id }, data: { nickname: nickname || null } });
@@ -64,7 +64,7 @@ export async function updateNickname(formData: FormData) {
 // on disk so uploads don't accumulate.
 export async function updateAvatar(formData: FormData) {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return;
@@ -84,7 +84,7 @@ export async function updateAvatar(formData: FormData) {
 // avatar — ตรวจ prefix + magic bytes ทุกชั้นกัน upload ผิดประเภท
 export async function saveAvatarDataUrl(dataUrl: string) {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
 
   const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m || dataUrl.length > 3_000_000) throw new Error("Invalid avatar data");
@@ -114,7 +114,7 @@ export async function saveAvatarDataUrl(dataUrl: string) {
 // Revert to the duck (clears the uploaded avatar).
 export async function clearAvatar() {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   const me = await db.user.findUnique({ where: { id: session.user.id }, select: { avatarUrl: true } });
   if (me?.avatarUrl) await deleteUploadedFile(me.avatarUrl);
   await db.user.update({ where: { id: session.user.id }, data: { avatarUrl: "preset:cheeky" } });
@@ -138,7 +138,7 @@ function randomLinkCode(): string {
 
 export async function generateDiscordLinkCode(): Promise<{ code: string; expiresAt: string }> {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
 
   // One live code per user — replace any previous unused one instead of
   // accumulating stale rows.
@@ -151,7 +151,7 @@ export async function generateDiscordLinkCode(): Promise<{ code: string; expires
 
 export async function unlinkDiscord() {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   await db.discordLink.deleteMany({ where: { userId: session.user.id } });
   revalidatePath("/profile");
 }

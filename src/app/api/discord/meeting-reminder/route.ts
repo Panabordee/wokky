@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   const windowEnd = new Date(now.getTime() + REMINDER_WINDOW_MIN * 60_000);
 
   const meetings = await db.meeting.findMany({
-    where: { cancelledAt: null, discordReminderSentAt: null, meetingAt: { gte: now, lte: windowEnd } },
+    where: { scope: "ALL", cancelledAt: null, discordReminderSentAt: null, meetingAt: { gte: now, lte: windowEnd } },
     orderBy: { meetingAt: "asc" },
   });
 

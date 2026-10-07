@@ -1,0 +1,41 @@
+const assert = require('node:assert/strict');
+const Module = require('node:module');
+let config, mode = 'user', dbUser = null;
+const original = Module._load;
+Module._load = function(name, ...args) {
+  if (name === 'next-auth') return value => { config = value; return {}; };
+  if (name === 'next/headers') return { cookies: async () => ({ get: () => ({ value: mode }) }) };
+  if (name === '@/lib/db') return { db: { user: { findUnique: async () => dbUser } } };
+  if (name === '@/lib/registration') return { isRegistrationOpen: async () => true };
+  if (name === '@/lib/lab-sign-in') return { signInLabMember: async () => true };
+  return original.call(this, name, ...args);
+};
+require('../src/auth.ts');
+Module._load = original;
+async function main() {
+  const resolve = role => config.callbacks.session({ session: { user: {} }, token: { id: 'me', orgRole: role, departmentIds: ['tech'], projectIds: ['team'] } });
+  let session = await resolve('PRESIDENT');
+  assert.equal(session.user.realOrgRole, 'PRESIDENT');
+  assert.equal(session.user.orgRole, 'MEMBER');
+  assert.equal(session.user.viewAsUser, true);
+  assert.deepEqual(session.user.projectIds, ['team']);
+  mode = 'admin';
+  session = await resolve('PRESIDENT');
+  assert.equal(session.user.orgRole, 'PRESIDENT');
+  assert.equal(session.user.viewAsUser, false);
+  let token = await config.callbacks.jwt({ token: { email: 'removed@example.org', orgRole: 'PRESIDENT', projectIds: ['private'], departmentIds: ['tech'] } });
+  assert.equal(token.deleted, true);
+  assert.equal(token.orgRole, 'MEMBER');
+  assert.deepEqual(token.projectIds, []);
+  assert.deepEqual(token.departmentIds, []);
+  dbUser = { id: 'suspended', email: 'suspended@example.org', orgRole: 'VICE_PRESIDENT', deletedAt: new Date(), departments: [], projectMemberships: [], labRosterMember: null };
+  token = await config.callbacks.jwt({ token: { email: dbUser.email } });
+  assert.equal(token.deleted, true);
+  assert.equal(token.orgRole, 'MEMBER');
+  session = await resolve('MEMBER');
+  assert.equal(session.user.orgRole, 'MEMBER');
+  assert.equal(session.user.realOrgRole, 'MEMBER');
+  assert.equal(session.user.viewAsUser, false);
+  console.log('ADMIN_VIEW_AUTH_SESSION_DOWNGRADE_AND_NO_ESCALATION_PASSED');
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

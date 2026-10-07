@@ -10,7 +10,7 @@ import { canManageDepartments } from "@/lib/permissions";
 
 async function requirePresident() {
   const session = await auth();
-  if (!session || !canManageDepartments({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
+  if (!session || session.user.deleted || !canManageDepartments({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
     throw new Error("Forbidden: only the president can manage departments");
   }
 }
@@ -30,10 +30,10 @@ export async function createDepartment(formData: FormData) {
   const capacityMax = parseCapacity(formData, "capacityMax");
 
   await db.department.create({ data: { name, capacityMin, capacityMax } });
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("departments");
   await logActivity("department.create", name);
-  redirect("/admin?tab=departments");
+  redirect("/lab-ops-7c92d4?tab=departments");
 }
 
 export async function renameDepartment(formData: FormData) {
@@ -45,7 +45,7 @@ export async function renameDepartment(formData: FormData) {
     where: { id },
     data: { name, capacityMin: parseCapacity(formData, "capacityMin"), capacityMax: parseCapacity(formData, "capacityMax") },
   });
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("departments");
   await logActivity("department.update", name, id);
 }
@@ -79,7 +79,7 @@ export async function deleteDepartment(formData: FormData) {
     db.department.delete({ where: { id } }),
   ]);
 
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   emit("departments");
   await logActivity("department.delete", dept.name, id);
 }

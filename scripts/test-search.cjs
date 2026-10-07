@@ -28,7 +28,7 @@ const fakeDb = {
 const originalLoad = Module._load;
 Module._load = function (request, ...args) {
   if (request === '@/lib/db') return { db: fakeDb };
-  if (request === '@/auth') return { auth: async () => ({ user: { orgRole: 'MEMBER', departmentIds: ['tech'], projectIds: ['joined'] } }) };
+  if (request === '@/auth') return { auth: async () => ({ user: { id: 'viewer', orgRole: 'MEMBER', departmentIds: ['tech'], projectIds: ['joined'] } }) };
   if (request === '@/lib/i18n') return { getT: async () => ({ t: (th, en) => en, locale: 'en' }) };
   if (request === '@/components/page-heading-art') return { PageHeadingArt: () => null };
   if (request === '@/components/icon') return { Icon: () => null };
@@ -59,9 +59,9 @@ async function main() {
   assert.deepEqual(calls.board.where.AND, [{ OR: [{ departmentId: null }, { departmentId: { in: ['tech'] } }] }]);
   html = await run('member');
   assert.match(html, /Unfinished tasks in their projects/);
-  assert.equal(calls.tasks.where.status.not, 'DONE');
-  assert.deepEqual(calls.tasks.where.project.members.some, { userId: 'member' });
-  assert.equal(calls.issues.where.raisedByUserId, 'member');
+  assert.equal(calls.tasks.where.AND[0].status.not, 'DONE');
+  assert.deepEqual(calls.tasks.where.AND[0].project.members.some, { userId: 'member' });
+  assert.equal(calls.issues.where.AND[1].raisedByUserId, 'member');
   assert.equal(calls.board, undefined);
   assert.equal(calls.meetings, undefined);
   assert.doesNotMatch(html, /Private task/);

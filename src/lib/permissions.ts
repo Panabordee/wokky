@@ -55,10 +55,6 @@ export function canViewTask(user: PermissionUser, task: PermissionTask): boolean
   // Public tasks are viewable by everyone (a project can open one up).
   if (task.isPublic) return true;
   if (canViewAllTasks(user)) return true;
-  // A member not in ANY project yet sees every task read-only instead of
-  // being stuck seeing almost nothing — canEditTask below does NOT get
-  // this bypass, so they still can't act on anything outside org-wide/admin.
-  if (user.projectIds.length === 0) return true;
   return user.projectIds.includes(task.projectId as string);
 }
 

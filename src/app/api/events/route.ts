@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const session = await auth();
-  if (!session) {
+  if (!session || session.user.deleted) {
     return new Response("Unauthorized", { status: 401 });
   }
 

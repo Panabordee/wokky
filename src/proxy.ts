@@ -14,12 +14,9 @@ export default auth((req) => {
 
   if (!yearLevel && pathname !== "/onboarding") return redirect("/onboarding");
 
-  // Lab variant: no self-service registration gate — department membership
-  // comes from the roster at account creation (src/lib/lab-roster.ts) or
-  // gets set later by an admin, never by the user themselves. A MEMBER with
-  // zero departments (not yet in the roster) is a normal, permanent state
-  // here, not something to redirect out of — they just see everything
-  // read-only (see permissions.ts canViewTask).
+  // Lab members without a team may browse shared content; private content
+  // is guarded by server-side visibility predicates and action checks.
+
 });
 
 export const config = {

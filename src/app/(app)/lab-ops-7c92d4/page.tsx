@@ -81,8 +81,9 @@ function Tab({ href, active, label }: { href: string; active: boolean; label: st
   return (
     <Link
       href={href}
-      className={`flex-shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold ${
-        active ? "bg-app-accent text-app-accent-text" : "bg-app-surface-2 text-app-text"
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-12 items-center justify-center rounded-2xl border px-4 py-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-app-accent ${
+        active ? "border-app-accent bg-app-accent text-app-accent-text" : "border-app-border bg-app-surface text-app-text hover:border-app-accent hover:bg-app-accent-soft"
       }`}
     >
       {label}
@@ -90,7 +91,7 @@ function Tab({ href, active, label }: { href: string; active: boolean; label: st
   );
 }
 
-export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
+export default async function AdminPage({ searchParams }: PageProps<"/lab-ops-7c92d4">) {
   const { tab, error, q } = await searchParams;
   const session = await auth();
   if (!session) return null; // proxy already guards this route
@@ -99,14 +100,15 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   if (!canManageUsers(user)) notFound();
 
   const canManageDept = canManageDepartments(user);
-  const activeTab = typeof tab === "string" ? tab : "dashboard";
+  const allowedTabs = ["dashboard", "users", "announcements", "activity", ...(canManageDept ? ["departments"] : [])];
+  const activeTab = typeof tab === "string" && allowedTabs.includes(tab) ? tab : "dashboard";
   const { t } = await getT();
 
   const newHref =
-    activeTab === "departments" ? "/admin/departments/new" : activeTab === "announcements" ? "/admin/announcements/new" : null;
+    activeTab === "departments" ? "/lab-ops-7c92d4/departments/new" : activeTab === "announcements" ? "/lab-ops-7c92d4/announcements/new" : null;
 
   return (
-    <div className="app-page">
+    <div className="app-page worky-admin-page">
       <div className="app-page-header">
         <h1 className="text-page-title text-app-text worky-illustrated-title"><PageHeadingArt scene="admin" />{t("ผู้ดูแลระบบ", "Admin")}</h1>
         {newHref && (
@@ -119,13 +121,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         )}
       </div>
 
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-1 lg:w-fit">
-        <Tab href="/admin?tab=dashboard" active={activeTab === "dashboard"} label={t("แดชบอร์ด", "Dashboard")} />
-        {canManageDept && <Tab href="/admin?tab=departments" active={activeTab === "departments"} label={t("ฝ่ายงาน", "Departments")} />}
-        <Tab href="/admin?tab=users" active={activeTab === "users"} label={t("ผู้ใช้งาน", "Users")} />
-        <Tab href="/admin?tab=announcements" active={activeTab === "announcements"} label={t("ประกาศ", "Announcements")} />
-        <Tab href="/admin?tab=activity" active={activeTab === "activity"} label={t("ประวัติ", "Activity")} />
-      </div>
+      <nav aria-label={t("ส่วนจัดการระบบ", "Administration sections")} className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <Tab href="/lab-ops-7c92d4?tab=dashboard" active={activeTab === "dashboard"} label={t("ภาพรวม", "Overview")} />
+        {canManageDept && <Tab href="/lab-ops-7c92d4?tab=departments" active={activeTab === "departments"} label={t("ฝ่ายงาน", "Departments")} />}
+        <Tab href="/lab-ops-7c92d4?tab=users" active={activeTab === "users"} label={t("ผู้ใช้งาน", "Users")} />
+        <Tab href="/lab-ops-7c92d4?tab=announcements" active={activeTab === "announcements"} label={t("ประกาศ", "Announcements")} />
+        <Tab href="/lab-ops-7c92d4?tab=activity" active={activeTab === "activity"} label={t("ประวัติ", "Activity")} />
+      </nav>
 
       {activeTab === "dashboard" && <DashboardTab />}
       {activeTab === "departments" && canManageDept && <DepartmentsTab />}
@@ -205,50 +207,16 @@ async function DashboardTab() {
       {perProject.length === 0 ? (
         <p className="text-xs text-app-text-sub">{t("ยังไม่มีโปรเจกต์", "No projects yet")}</p>
       ) : (
-        <div className="elev-1 overflow-x-auto rounded-2xl bg-app-surface">
-          <table className="w-full min-w-[560px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-app-border text-meta">
-                <th className="px-3.5 py-2.5 font-bold">{t("โปรเจกต์", "Project")}</th>
-                <th className="px-3.5 py-2.5 font-bold">{t("สมาชิก", "Members")}</th>
-                <th className="px-3.5 py-2.5 font-bold">{t("งาน", "Tasks")}</th>
-                <th className="px-3.5 py-2.5 font-bold">{t("ความคืบหน้า", "Progress")}</th>
-                <th className="px-3.5 py-2.5 font-bold">{t("เลยกำหนด", "Overdue")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {perProject.map(({ project, members, total, done, overdue }) => {
-                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-                return (
-                  <tr key={project.id} className="border-b border-app-border last:border-0 hover:bg-app-surface-2/60">
-                    <td className="px-3.5 py-2.5 text-sm font-bold text-app-text">{project.name}</td>
-                    <td className="px-3.5 py-2.5 text-xs text-app-text-sub">
-                      {members}
-                      {project.desiredHeadcount !== null ? `/${project.desiredHeadcount}` : ""}
-                    </td>
-                    <td className="px-3.5 py-2.5 text-xs text-app-text-sub">
-                      {done}/{total}
-                    </td>
-                    <td className="px-3.5 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-app-surface-2">
-                          <div className="h-full rounded-full bg-app-accent" style={{ width: `${pct}%` }} />
-                        </div>
-                        <span className="text-meta">{pct}%</span>
-                      </div>
-                    </td>
-                    <td className="px-3.5 py-2.5">
-                      {overdue > 0 ? (
-                        <span className="rounded-full bg-app-danger-soft px-2 py-0.5 text-[11px] font-bold text-app-danger">{overdue}</span>
-                      ) : (
-                        <span className="text-meta">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {perProject.map(({ project, members, total, done, overdue }) => {
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            return <Link key={project.id} href={`/projects/${project.id}`} className="rounded-2xl border border-app-border bg-app-surface p-5 transition-colors hover:border-app-accent focus-visible:outline-2 focus-visible:outline-app-accent">
+              <div className="flex items-start justify-between gap-3"><h3 className="break-words text-base font-extrabold text-app-text">{project.name}</h3><Icon name="arrow_forward" size={18} className="shrink-0 text-app-accent" /></div>
+              <p className="mt-2 text-sm text-app-text-sub">{members} {t("สมาชิก", "members")} · {done}/{total} {t("งานเสร็จแล้ว", "tasks completed")}</p>
+              <div className="mt-4 flex items-center gap-3"><div className="h-2 flex-1 overflow-hidden rounded-full bg-app-surface-2"><div className="h-full rounded-full bg-app-accent" style={{ width: `${pct}%` }} /></div><span className="text-sm font-bold text-app-accent">{pct}%</span></div>
+              {overdue > 0 && <p className="mt-3 inline-flex rounded-lg bg-app-danger-soft px-2.5 py-1 text-xs font-bold text-app-danger">{t(`เลยกำหนด ${overdue} งาน`, `${overdue} overdue tasks`)}</p>}
+            </Link>;
+          })}
         </div>
       )}
     </div>
@@ -369,6 +337,8 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
 
       {/* Pre-register a user by email: role/dept can be set before the
           person's first Authentik sign-in completes the account. */}
+      <details className="mt-4 rounded-2xl border border-app-border bg-app-surface p-4">
+        <summary className="cursor-pointer text-sm font-bold text-app-accent">{t("เพิ่มสมาชิก", "Add member")}</summary>
       <form action={addUser} className="mt-3 flex flex-col gap-2 rounded-2xl border border-app-border bg-app-surface px-4 py-3.5 shadow-sm">
         <p className="text-xs font-bold text-app-text-sub">{t("เพิ่มผู้ใช้ด้วยอีเมล (ก่อนเข้าสู่ระบบครั้งแรก)", "Add a user by email (before their first sign-in)")}</p>
         <p className="text-[10px] text-app-text-sub">
@@ -420,8 +390,9 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
           </SubmitButton>
         </div>
       </form>
+      </details>
 
-      <form action="/admin" className="mt-3 flex items-center gap-2 rounded-2xl border border-app-border bg-app-surface px-3.5 py-2.5 lg:max-w-2xl">
+      <form action="/lab-ops-7c92d4" className="mt-3 flex items-center gap-2 rounded-2xl border border-app-border bg-app-surface px-3.5 py-2.5 lg:max-w-2xl">
         <Icon name="search" size={18} className="text-app-text-sub" />
         <input
           type="search"
@@ -432,7 +403,7 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
         />
         <input type="hidden" name="tab" value="users" />
         {q && (
-          <Link href="/admin?tab=users" className="text-app-text-sub">
+          <Link href="/lab-ops-7c92d4?tab=users" className="text-app-text-sub">
             <Icon name="close" size={18} />
           </Link>
         )}
@@ -504,12 +475,12 @@ async function UsersTab({ error, query }: { error?: string | null; query?: strin
           </div>
         </details>
       )}
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         {users.map((u) => {
           const primary = u.departments.find((d) => d.isPrimary);
           const secondary = u.departments.filter((d) => !d.isPrimary);
           return (
-            <details key={u.id} className="rounded-2xl bg-app-surface px-3.5 py-3">
+            <details key={u.id} className="rounded-2xl border border-app-border bg-app-surface px-4 py-4">
               <summary className="flex cursor-pointer select-none list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden">
                 <div className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-app-surface-2">
                   <Image
@@ -654,7 +625,7 @@ async function ActivityLogTab({ query }: { query?: string }) {
 
   return (
     <div className="mt-4">
-      <form action="/admin" className="mb-3 flex items-center gap-2 rounded-2xl border border-app-border bg-app-surface px-3.5 py-2.5 lg:max-w-2xl">
+      <form action="/lab-ops-7c92d4" className="mb-3 flex items-center gap-2 rounded-2xl border border-app-border bg-app-surface px-3.5 py-2.5 lg:max-w-2xl">
         <Icon name="search" size={18} className="text-app-text-sub" />
         <input
           type="search"
@@ -665,14 +636,14 @@ async function ActivityLogTab({ query }: { query?: string }) {
         />
         <input type="hidden" name="tab" value="activity" />
         {q && (
-          <Link href="/admin?tab=activity" className="text-app-text-sub">
+          <Link href="/lab-ops-7c92d4?tab=activity" className="text-app-text-sub">
             <Icon name="close" size={18} />
           </Link>
         )}
       </form>
       <div className="flex flex-col gap-2">
         {logs.map((log) => (
-          <div key={log.id} className="rounded-2xl bg-app-surface px-3.5 py-3">
+          <div key={log.id} className="rounded-2xl border border-app-border bg-app-surface px-4 py-4">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-[13px] font-bold text-app-text">
                 {displayName(log.user)}{" "}
@@ -706,7 +677,7 @@ async function AnnouncementsTab() {
           // eslint-disable-next-line react-hooks/purity
           const expired = a.expiresAt !== null && a.expiresAt.getTime() < Date.now();
           return (
-            <div key={a.id} className="rounded-2xl bg-app-surface px-3.5 py-3">
+            <div key={a.id} className="rounded-2xl border border-app-border bg-app-surface px-4 py-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-app-text">{a.text}</p>

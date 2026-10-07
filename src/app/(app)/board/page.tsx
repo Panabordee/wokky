@@ -2,7 +2,7 @@ import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { canAccessDepartmentBoard } from "@/lib/permissions";
+import { ADMIN_ROLES, canAccessDepartmentBoard } from "@/lib/permissions";
 import { createBoardItem, deleteBoardItem } from "./actions";
 import { Icon } from "@/components/icon";
 import { ConfirmSubmit } from "@/components/confirm-submit";
@@ -28,7 +28,7 @@ export default async function CentralBoardPage({ searchParams }: PageProps<"/boa
 
   const [allPublished, departments] = await Promise.all([
     db.boardItem.findMany({
-      where: { isPublished: true },
+      where: { isPublished: true, ...(ADMIN_ROLES.includes(user.orgRole) ? {} : { OR: [{ departmentId: null }, { departmentId: { in: user.departmentIds } }] }) },
       include: { department: true, uploadedBy: true },
       orderBy: { publishedAt: "desc" },
     }),

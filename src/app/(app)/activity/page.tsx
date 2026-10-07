@@ -2,13 +2,14 @@ import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { visibleActivity } from "@/lib/visible-activity";
 import { displayName } from "@/lib/display-name";
 import { LOG_LABEL, IMPORTANT_ACTIONS } from "@/lib/activity-labels";
 import { Icon } from "@/components/icon";
 import { EmptyState } from "@/components/empty-state";
 import { getT } from "@/lib/i18n";
 
-// Org-wide highlights feed — visible to everyone (unlike the admin "ประวัติ"
+// Highlights feed — each viewer only sees authorized targets (unlike the admin "ประวัติ"
 // tab, which shows the full unfiltered log including routine admin
 // housekeeping). Filtered to IMPORTANT_ACTIONS so it reads as "what
 // happened" rather than a raw audit dump.
@@ -19,7 +20,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
 
-  const logs = await db.activityLog.findMany({
+  const candidates = await db.activityLog.findMany({
     where: {
       action: { in: [...IMPORTANT_ACTIONS] },
       ...(query
@@ -37,11 +38,13 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
     take: 100,
   });
 
+  const logs = await visibleActivity(session.user, candidates);
+
   return (
     <div className="app-page">
       <h1 className="text-page-title text-app-text worky-illustrated-title"><PageHeadingArt scene="activity" />{t("ความเคลื่อนไหว", "Activity")}</h1>
       <p className="mt-1 text-xs text-app-text-sub">
-        {t("สรุปเหตุการณ์สำคัญทั้งหมด — งาน โปรเจกต์ ประชุม ประกาศ", "A highlights feed of everything that matters — tasks, projects, meetings, announcements")}
+        {t("ความเคลื่อนไหวของงาน โปรเจกต์ และฝ่ายที่คุณเข้าถึงได้", "Updates from your tasks, projects and departments")}
       </p>
 
       <form action="/activity" className="mt-4 flex items-center gap-2 rounded-2xl border border-app-border bg-app-surface px-3.5 py-2.5 lg:max-w-lg">

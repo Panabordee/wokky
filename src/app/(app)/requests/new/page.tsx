@@ -1,6 +1,7 @@
 import { PageHeadingArt } from "@/components/page-heading-art";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { projectVisibility } from "@/lib/visibility";
 import { createHelpRequest } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { getT } from "@/lib/i18n";
@@ -20,7 +21,7 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/reque
 
   const [departments, projects] = await Promise.all([
     db.department.findMany({ orderBy: { name: "asc" } }),
-    db.project.findMany({ orderBy: { name: "asc" } }),
+    db.project.findMany({ where: projectVisibility(session.user), orderBy: { name: "asc" } }),
   ]);
 
   return (

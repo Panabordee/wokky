@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { projectVisibility, taskVisibility, meetingVisibility, type VisibilityUser } from "@/lib/visibility";
 import { verifyDiscordRequest, InteractionType, InteractionResponseType, EPHEMERAL_FLAG } from "@/lib/discord";
 
 type InteractionOption = { name: string; value?: string | number | boolean; focused?: boolean };
@@ -25,15 +26,9 @@ function discordUserId(interaction: Interaction): string | undefined {
   return interaction.member?.user?.id ?? interaction.user?.id;
 }
 
-// No per-department binding in this lab variant — one shared bot/channel
-// for the whole org (departments come from the roster/authentik groups
-// instead, see src/lib/lab-roster.ts and src/auth.ts). Every command reply
-// is ephemeral (private to the caller) — /tasks additionally scopes down
-// to the caller's own projects once they've linked their Discord account
-// (see /link, src/app/(app)/profile/actions.ts); unlinked, it's still
-// private, just org-wide. The one deliberate exception is the meeting
-// "starting soon" cron push (api/discord/meeting-reminder) — that's public
-// on purpose, since a meeting reminder needs to reach everyone.
+// Data commands require a linked, active web account and share web visibility.
+// Ephemeral delivery alone does not authorize a Discord caller. Shared-channel
+// reminders contain ALL-scope meetings only.
 
 function handleHelp() {
   return reply(
@@ -84,7 +79,17 @@ function formatDateTime(d: Date): string {
 // offered as its own autocomplete choice alongside real projects.
 const NO_PROJECT_VALUE = "__none__";
 
+async function linkedViewer(interaction: Interaction): Promise<VisibilityUser | null> {
+  const discordId = discordUserId(interaction);
+  if (!discordId) return null;
+  const link = await db.discordLink.findUnique({ where: { discordUserId: discordId }, include: { user: { include: { departments: true, projectMemberships: true } } } });
+  if (!link || link.user.deletedAt) return null;
+  return { id: link.user.id, orgRole: link.user.orgRole, departmentIds: link.user.departments.map(row => row.departmentId), projectIds: link.user.projectMemberships.map(row => row.projectId) };
+}
+
 async function handleTasksAutocomplete(interaction: Interaction) {
+  const viewer = await linkedViewer(interaction);
+  if (!viewer) return NextResponse.json({ type: InteractionResponseType.APPLICATION_COMMAND_AUTOCOMPLETE_RESULT, data: { choices: [] } });
   const focused = interaction.data?.options?.find((o) => o.focused);
   const query = String(focused?.value ?? "").trim();
 
@@ -102,7 +107,7 @@ async function handleTasksAutocomplete(interaction: Interaction) {
   }
 
   const projects = await db.project.findMany({
-    where: query ? { name: { contains: query, mode: "insensitive" } } : {},
+    where: { AND: [projectVisibility(viewer), query ? { name: { contains: query, mode: "insensitive" } } : {}] },
     orderBy: { name: "asc" },
     take: 24,
     select: { id: true, name: true },
@@ -122,6 +127,8 @@ async function handleTasksAutocomplete(interaction: Interaction) {
 }
 
 async function handleTasksCommand(interaction: Interaction) {
+  const viewer = await linkedViewer(interaction);
+  if (!viewer) return reply("เชื่อมบัญชีด้วย /link ก่อนดูงานครับ", true);
   const projectOpt = String(interaction.data?.options?.find((o) => o.name === "project")?.value ?? "").trim();
   const departmentOpt = String(interaction.data?.options?.find((o) => o.name === "department")?.value ?? "").trim();
 
@@ -143,7 +150,7 @@ async function handleTasksCommand(interaction: Interaction) {
     const projectIds = requiredIn.map((r) => r.projectId);
 
     const tasks = await db.task.findMany({
-      where: { status: { not: "DONE" }, projectId: { in: projectIds } },
+      where: { AND: [taskVisibility(viewer), { status: { not: "DONE" }, projectId: { in: projectIds } }] },
       include: { project: true },
       orderBy: { deadline: "asc" },
       take: 15,
@@ -159,13 +166,13 @@ async function handleTasksCommand(interaction: Interaction) {
     return reply([`นี่คืองานค้างของทุกโปรเจกต์ที่ฝ่าย "${department.name}" เกี่ยวข้องจ้า กวิ้นๆ 🔥`, ...lines].join("\n"), true);
   }
 
-  const project = projectOpt === NO_PROJECT_VALUE ? null : await db.project.findUnique({ where: { id: projectOpt } });
+  const project = projectOpt === NO_PROJECT_VALUE ? null : await db.project.findFirst({ where: { AND: [{ id: projectOpt }, projectVisibility(viewer)] } });
   if (projectOpt !== NO_PROJECT_VALUE && !project) {
     return reply("ไม่เจอ project นี้อ่ะ ลองพิมพ์ /tasks ใหม่แล้วเลือกจากลิสต์นะ กวิ้นๆ 💀", true);
   }
 
   const tasks = await db.task.findMany({
-    where: { status: { not: "DONE" }, projectId: project?.id ?? null },
+    where: { AND: [taskVisibility(viewer), { status: { not: "DONE" }, projectId: project?.id ?? null }] },
     include: { project: true },
     orderBy: { deadline: "asc" },
     take: 15,
@@ -183,9 +190,11 @@ async function handleTasksCommand(interaction: Interaction) {
   return reply([`นี่คืองานค้างของ "${projectLabel}" จ้า กวิ้นๆ 🔥`, ...lines].join("\n"), true);
 }
 
-async function handleMeetingsCommand() {
+async function handleMeetingsCommand(interaction: Interaction) {
+  const viewer = await linkedViewer(interaction);
+  if (!viewer) return reply("เชื่อมบัญชีด้วย /link ก่อนดูประชุมครับ", true);
   const meetings = await db.meeting.findMany({
-    where: { cancelledAt: null, meetingAt: { gte: new Date() } },
+    where: { AND: [meetingVisibility(viewer), { cancelledAt: null, meetingAt: { gte: new Date() } }] },
     orderBy: { meetingAt: "asc" },
     take: 5,
   });
@@ -199,6 +208,8 @@ async function handleMeetingsCommand() {
 // meetings) instead of the separate ScheduleEvent model — เปลี่ยนจากดึง
 // ScheduleEvent มาดึง list จากปฏิทิน (งาน + ประชุม) แทน.
 async function handleScheduleCommand(interaction: Interaction) {
+  const viewer = await linkedViewer(interaction);
+  if (!viewer) return reply("เชื่อมบัญชีด้วย /link ก่อนดูปฏิทินครับ", true);
   const dateOpt = interaction.data?.options?.find((o) => o.name === "date")?.value;
   let rangeStart: Date;
   let rangeEnd: Date | undefined;
@@ -214,13 +225,13 @@ async function handleScheduleCommand(interaction: Interaction) {
 
   const [tasks, meetings] = await Promise.all([
     db.task.findMany({
-      where: { deadline: deadlineWhere },
+      where: { AND: [taskVisibility(viewer), { deadline: deadlineWhere }] },
       include: { project: true },
       orderBy: { deadline: "asc" },
       take: dateOpt ? undefined : 10,
     }),
     db.meeting.findMany({
-      where: { cancelledAt: null, meetingAt: deadlineWhere },
+      where: { AND: [meetingVisibility(viewer), { cancelledAt: null, meetingAt: deadlineWhere }] },
       orderBy: { meetingAt: "asc" },
       take: dateOpt ? undefined : 10,
     }),
@@ -280,7 +291,7 @@ export async function POST(req: NextRequest) {
       if (name === "help") return handleHelp();
       if (name === "link") return await handleLinkCommand(interaction);
       if (name === "tasks") return await handleTasksCommand(interaction);
-      if (name === "meetings") return await handleMeetingsCommand();
+      if (name === "meetings") return await handleMeetingsCommand(interaction);
       if (name === "schedule") return await handleScheduleCommand(interaction);
     } catch (err) {
       console.error("[discord] command handling failed:", err);

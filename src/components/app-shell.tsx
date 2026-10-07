@@ -11,6 +11,7 @@ import { PageFade } from "./page-fade";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { useT } from "./locale-context";
 import { LocaleToggle } from "./locale-toggle";
+import { AdminViewToggle } from "./admin-view-toggle";
 
 const NAV_ITEMS = [
   { href: "/", icon: "home", th: "หน้าแรก", en: "Home" },
@@ -35,6 +36,8 @@ export function AppShell({
   avatarSrc,
   orgRole,
   canManageUsers,
+  isRealAdmin = false,
+  viewAsUser = false,
   notifications,
   unreadCount,
   children,
@@ -43,6 +46,8 @@ export function AppShell({
   avatarSrc: string;
   orgRole: string;
   canManageUsers: boolean;
+  isRealAdmin?: boolean;
+  viewAsUser?: boolean;
   notifications: NotificationItem[];
   unreadCount: number;
   children: React.ReactNode;
@@ -96,7 +101,7 @@ export function AppShell({
   }, [router]);
 
   const navItems = canManageUsers
-    ? [...NAV_ITEMS, { href: "/admin", icon: "shield_person", th: "จัดการระบบ", en: "Admin" }]
+    ? [...NAV_ITEMS, { href: "/lab-ops-7c92d4", icon: "shield_person", th: "จัดการระบบ", en: "Admin" }]
     : NAV_ITEMS;
 
   const activeItem = [...navItems]
@@ -207,6 +212,7 @@ export function AppShell({
           </div>
         </header>
 
+        {isRealAdmin && <div className="flex justify-end px-[18px] pt-3 sm:px-6 lg:px-8 xl:px-10"><AdminViewToggle viewAsUser={viewAsUser} /></div>}
         {/* Page content */}
         <main className="mx-auto min-w-0 max-w-[1500px] px-[18px] pb-28 pt-3 sm:px-6 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">
           <PageFade>{children}</PageFade>
@@ -280,7 +286,7 @@ export function AppShell({
 
             {canManageUsers && (
               <Link
-                href="/admin"
+                href="/lab-ops-7c92d4"
                 onClick={() => setProfileOpen(false)}
                 className="mt-3.5 flex w-full items-center gap-2.5 pt-3.5 text-sm font-bold text-app-text"
               >

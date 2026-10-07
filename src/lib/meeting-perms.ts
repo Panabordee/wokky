@@ -24,7 +24,8 @@ export function canViewMeeting(
   scope: MeetingScope,
   departmentIds: string[],
 ): boolean {
-  if (scope !== "DEPARTMENT") return true;
   if (ADMIN_ROLES.includes(user.orgRole)) return true;
+  if (scope === "ALL") return true;
+  if (scope === "HEADS") return user.orgRole === "DEPT_HEAD" || user.orgRole === "DEPT_VICE_HEAD";
   return departmentIds.some((id) => user.departmentIds.includes(id));
 }

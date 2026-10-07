@@ -2,6 +2,7 @@ import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { projectVisibility, issueVisibility, taskVisibility } from "@/lib/visibility";
 import { canManageUsers, canViewTask, ADMIN_ROLES } from "@/lib/permissions";
 import type { Prisma } from "@prisma/client";
 import { canViewMeeting } from "@/lib/meeting-perms";
@@ -87,7 +88,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     ? await Promise.all([
         db.task
           .findMany({
-            where: taskSearch,
+            where: { AND: [taskSearch, taskVisibility(session.user)] },
             include: { project: true },
             orderBy: { createdAt: "desc" },
           })
@@ -140,15 +141,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               take: 10,
             }),
         db.project.findMany({
-          where: selectedPerson ? { members: { some: memberMatch } } : { OR: [{ name: text }, { description: text }, { members: { some: memberMatch } }] },
+          where: { AND: [projectVisibility(session.user), selectedPerson ? { members: { some: memberMatch } } : { OR: [{ name: text }, { description: text }, { members: { some: memberMatch } }] }] },
           orderBy: { updatedAt: "desc" },
           take: 15,
         }),
         db.helpRequest.findMany({
-          where: selectedPerson ? { raisedByUserId: selectedPerson.id } : { OR: [
+          where: { AND: [issueVisibility(session.user), selectedPerson ? { raisedByUserId: selectedPerson.id } : { OR: [
             { title: text }, { description: text }, { responsePlan: text },
             { raisedBy: personMatch }, { targetDepartment: { name: text } }, { targetProject: { name: text } },
-          ] },
+          ] }] },
           include: { raisedBy: { select: { name: true, nickname: true, deletedAt: true } }, targetDepartment: { select: { name: true } }, targetProject: { select: { name: true } } },
           orderBy: { updatedAt: "desc" },
           take: 15,

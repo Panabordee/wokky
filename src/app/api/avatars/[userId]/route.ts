@@ -18,7 +18,7 @@ const MIME: Record<string, string> = {
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/avatars/[userId]">) {
   const { userId } = await ctx.params;
   const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session || session.user.deleted) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const user = await db.user.findUnique({ where: { id: userId }, select: { avatarUrl: true } });
   if (!user?.avatarUrl) return NextResponse.json({ error: "Not found" }, { status: 404 });

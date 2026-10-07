@@ -35,7 +35,7 @@ function xlsxResponse(wb: XLSX.WorkBook, filename: string): NextResponse {
 
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session || !canManageUsers({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
+  if (!session || session.user.deleted || !canManageUsers({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

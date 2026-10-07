@@ -12,7 +12,7 @@ import { sendChannelMessage } from "@/lib/discord";
 
 export async function postAnnouncement(formData: FormData) {
   const session = await auth();
-  if (!session || !canAnnounce({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
+  if (!session || session.user.deleted || !canAnnounce({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
     throw new Error("Forbidden: only president/vice-president can post announcements");
   }
   const text = String(formData.get("text") ?? "").trim();
@@ -21,7 +21,7 @@ export async function postAnnouncement(formData: FormData) {
   const expiresAt = expiresAtRaw ? new Date(expiresAtRaw) : null;
 
   await db.announcement.create({ data: { text, createdById: session.user.id, expiresAt } });
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   revalidatePath("/");
   emit("announcements");
   await logActivity("announcement.create", text.slice(0, 80));
@@ -44,18 +44,18 @@ export async function postAnnouncement(formData: FormData) {
       console.error("[discord] announcement push failed:", err);
     }
   }
-  redirect("/admin?tab=announcements");
+  redirect("/lab-ops-7c92d4?tab=announcements");
 }
 
 export async function deleteAnnouncement(formData: FormData) {
   const session = await auth();
-  if (!session || !canAnnounce({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
+  if (!session || session.user.deleted || !canAnnounce({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
     throw new Error("Forbidden: only president/vice-president can delete announcements");
   }
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await db.announcement.delete({ where: { id } });
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   revalidatePath("/");
   emit("announcements");
   await logActivity("announcement.delete", id);
@@ -64,7 +64,7 @@ export async function deleteAnnouncement(formData: FormData) {
 // Edit an announcement: text and optional expiry.
 export async function editAnnouncement(formData: FormData) {
   const session = await auth();
-  if (!session || !canAnnounce({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
+  if (!session || session.user.deleted || !canAnnounce({ orgRole: session.user.orgRole, departmentIds: [], projectIds: [] })) {
     throw new Error("Forbidden: only president/vice-president can edit announcements");
   }
   const id = String(formData.get("id") ?? "");
@@ -78,7 +78,7 @@ export async function editAnnouncement(formData: FormData) {
   const expiresAt = expiresAtRaw ? new Date(expiresAtRaw) : null;
 
   await db.announcement.update({ where: { id }, data: { text, expiresAt } });
-  revalidatePath("/admin");
+  revalidatePath("/lab-ops-7c92d4");
   revalidatePath("/");
   emit("announcements");
   await logActivity("announcement.update", text.slice(0, 80), id);

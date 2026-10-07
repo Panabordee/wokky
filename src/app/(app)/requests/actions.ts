@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { projectVisibility } from "@/lib/visibility";
 import { ADMIN_ROLES } from "@/lib/permissions";
 import { logActivity } from "@/lib/activity";
 import { notifyUsers, memberIdsOfDepartments } from "@/lib/notify";
@@ -13,7 +14,7 @@ import { parseIssueResponse } from "@/lib/issue-response";
 
 async function requireSession() {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   return session;
 }
 
@@ -29,7 +30,7 @@ export async function createHelpRequest(formData: FormData) {
     redirect("/requests/new?error=missing");
   }
   if (!(await db.department.findUnique({ where: { id: targetDepartmentId } })) ||
-    (targetProjectId && !(await db.project.findUnique({ where: { id: targetProjectId } })))) {
+    (targetProjectId && !(await db.project.findFirst({ where: { AND: [{ id: targetProjectId }, projectVisibility(session.user)] } })))) {
     redirect("/requests/new?error=target");
   }
   if (title.length > 200 || (description?.length ?? 0) > 10000) redirect("/requests/new?error=length");

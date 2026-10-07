@@ -11,7 +11,7 @@ import { saveUploadedFile, deleteUploadedFile, isAllowedUploadFilename, MAX_UPLO
 
 async function requireSession() {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   return session;
 }
 

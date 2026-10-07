@@ -23,7 +23,7 @@ const TASK_WINDOW_MS = 60_000;
 
 async function requireSession() {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   return session;
 }
 

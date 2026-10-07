@@ -2,6 +2,7 @@ import { PageHeadingArt } from "@/components/page-heading-art";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { issueVisibility } from "@/lib/visibility";
 import { Icon } from "@/components/icon";
 import { EmptyState } from "@/components/empty-state";
 import { getT } from "@/lib/i18n";
@@ -27,7 +28,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
   const statusFilter = typeof statusFilterRaw === "string" && Object.hasOwn(STATUS_LABEL, statusFilterRaw) ? statusFilterRaw : null;
 
   const requests = await db.helpRequest.findMany({
-    where: statusFilter && statusFilter !== "all" ? { status: statusFilter as never } : undefined,
+    where: { AND: [issueVisibility(session.user), statusFilter ? { status: statusFilter as never } : {}] },
     include: { raisedBy: true, targetDepartment: true, targetProject: true },
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     take: 100,

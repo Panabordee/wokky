@@ -15,7 +15,7 @@ import { notifyUsers, memberIdsOfDepartments } from "@/lib/notify";
 
 async function requireSession() {
   const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  if (!session || session.user.deleted) throw new Error("Unauthorized");
   return session;
 }
 
@@ -51,7 +51,7 @@ export async function createMeeting(formData: FormData) {
   }
   assertNotInPast(new Date(meetingAtRaw), "create");
 
-  await db.meeting.create({
+  const meeting = await db.meeting.create({
     data: {
       title,
       agenda,
@@ -68,7 +68,7 @@ export async function createMeeting(formData: FormData) {
   });
   revalidatePath("/meetings");
   emit("task");
-  await logActivity("meeting.create", `${scope}: ${title}`);
+  await logActivity("meeting.create", `${scope}: ${title}`, meeting.id);
   // Fan-out notifications by scope: ALL → everyone, HEADS → heads+vice
   // heads, DEPARTMENT → members of every selected department.
   let recipientIds: string[] = [];
@@ -89,7 +89,7 @@ export async function createMeeting(formData: FormData) {
     type: "meeting",
     title: `นัดประชุม: ${title}`,
     body: new Date(meetingAtRaw).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }),
-    link: "/meetings",
+    link: `/meetings?meeting=${meeting.id}`,
   });
   redirect("/meetings");
 }

@@ -6,6 +6,8 @@ declare module "next-auth" {
     user: {
       id: string;
       orgRole: OrgRole;
+      realOrgRole: OrgRole;
+      viewAsUser: boolean;
       yearLevel: YearLevel | null;
       nickname: string | null;
       departmentIds: string[];

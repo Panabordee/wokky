@@ -5,7 +5,7 @@
 .worky-heading-art-halo { position: absolute; inset: 13px 0 5px; border-radius: 50%; background: radial-gradient(ellipse at 38% 30%, var(--app-accent-soft), transparent 74%); border-bottom: 2px solid var(--app-border); }
 .worky-heading-art-front { position: absolute; width: 67px; height: 67px; object-fit: contain; bottom: 2px; left: 0; filter: drop-shadow(0 4px 2px rgb(30 70 110 / .12)); }
 .worky-heading-art-back { position: absolute; width: 48px; height: 48px; object-fit: contain; top: 1px; right: 0; }
-.worky-penguin-spinner { flex-shrink: 0; object-fit: contain; animation: worky-penguin-spin 2.4s linear infinite; }
+.worky-penguin-spinner { flex-shrink: 0; object-fit: contain; animation: worky-penguin-spin 1.2s linear infinite; }
 @keyframes worky-penguin-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .worky-penguin-spinner { animation: none; } }
 .worky-avatar-choice:has(input:focus-visible) { outline: 3px solid var(--app-accent); outline-offset: 3px; }

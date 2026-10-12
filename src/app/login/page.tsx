@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { WorkyCameraOrbit } from "@/components/worky-camera-orbit";
 import { signIn } from "@/auth";
 import { SubmitButton } from "@/components/submit-button";
 import { LoginLoading } from "@/components/login-loading";
@@ -33,7 +34,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </SubmitButton>
         </form> : <a href="https://pengu.snowballwy.com/login" className="pengu-entry-button">{t("เข้าสู่ระบบ Worky", "Sign in to Worky")}<span className="worky-login-arrow" aria-hidden="true">↗</span></a>}
         {error && <p role="alert" className="mt-4 rounded-2xl bg-app-danger-soft p-4 text-sm text-app-danger">{error === "deleted" ? t("บัญชีถูกปิดใช้งาน ติดต่อ admin เพื่อกู้คืน", "Account disabled. Contact an admin to restore it.") : t("เข้าใช้งานไม่ได้ ตรวจสอบชื่อจริงใน authentik ให้ตรงกับรายชื่อสมาชิก หรือติดต่อ admin", "Sign-in denied. Check your authentik full name or contact an admin.")}</p>}
-        <div className="pengu-login-cloud"><div className="worky-server-scene"><Image src="/brand/worky-server.png" alt={t("แพนกวินดูแล server และ network", "Penguins looking after servers and networks")} width={500} height={500} className="worky-login-server" /><div className="worky-server-lights" aria-hidden="true"><i /><i /><i /></div></div></div>
+        <div className="pengu-login-cloud"><div className="worky-server-scene"><WorkyCameraOrbit /><div className="worky-server-lights" aria-hidden="true"><i /><i /><i /></div></div></div>
       </div>
     </main>
     </WorkyLoginScene>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { WorkyCameraOrbit } from "@/components/worky-camera-orbit";
 import { db } from "@/lib/db";
 import { taskVisibility } from "@/lib/visibility";
 import { auth } from "@/auth";
@@ -99,7 +100,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Link href="/tasks/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-app-border bg-app-surface px-4 py-2 text-sm font-bold text-app-text"><Icon name="add" size={18} />{t("เพิ่มงาน", "Add task")}</Link>
         </div>
         </div>
-        <Image src="/brand/worky-server.png" alt="" width={290} height={290} className="pengu-workspace-mascot" unoptimized />
+        <WorkyCameraOrbit className="pengu-workspace-mascot" />
       </div>
 
       {latestAnnouncement && (

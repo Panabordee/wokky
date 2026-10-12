@@ -365,8 +365,8 @@
 .worky-workspace .pengu-empty-state img { width: 104px; height: 104px; }
 .worky-workspace form:has(input[name="itemType"][value="FILE"]:checked) [data-input-kind="link"],.worky-workspace form:has(input[name="itemType"][value="LINK"]:checked) [data-input-kind="file"] { display: none; }
 @media(max-width:640px) { .worky-workspace .app-page-header,.worky-workspace .app-page > h1 { padding: 18px; min-height: 78px; }.worky-workspace .app-page > form.flex-col { padding: 18px; }.worky-workspace .app-page form :is(button[type=submit],button:not([type])) { min-height: 40px; }.worky-workspace .app-page fieldset { min-width: 0; max-width: 100%; }.worky-workspace .app-page fieldset label { max-width: 100%; overflow-wrap: anywhere; } }
-.worky-workspace .page-enter { animation: worky-page-reveal 180ms ease-out backwards; }
-@keyframes worky-page-reveal { from { opacity: .45; } to { opacity: 1; } }
+.worky-workspace .page-enter { animation: worky-page-reveal 220ms cubic-bezier(.22,.61,.36,1) backwards; }
+@keyframes worky-page-reveal { from { opacity: .8; } to { opacity: 1; } }
 .worky-workspace :is(input[type=date],input[type=datetime-local]) { color-scheme: inherit; }
 .worky-workspace[data-scene=day] input::-webkit-calendar-picker-indicator { filter: none; }
 .worky-workspace[data-scene=night] input::-webkit-calendar-picker-indicator { filter: invert(1); }
@@ -750,4 +750,144 @@ details[open] > *:not(summary) {
  .worky-workspace[data-scene=auto]:has(.worky-tasks-page) { background:#f4f7fb; }
  .worky-workspace[data-scene=auto] .worky-tasks-page { --app-bg:#f8fafc; --app-surface:#fff; --app-surface-2:#f0f4f9; --app-border:#d9e2ed; --app-text:#24364a; --app-text-sub:#5b6d83; --app-accent-soft:#e6efff; --app-warning-soft:#fff0c9; --app-success-soft:#dcf3e6; }
  .worky-workspace[data-scene=auto] .worky-tasks-page .worky-task-row { background:#fff; }
+}
+
+/* Motion Reference: press feedback, quiet reveals and anchored panels.
+   Motion changes presentation only; controls remain usable immediately. */
+.worky-workspace, .pengu-entry {
+  --worky-ease: cubic-bezier(.22,.61,.36,1);
+  --worky-fast: 140ms;
+  --worky-settle: 240ms;
+}
+.worky-workspace :is(button,a,summary,input,textarea,select),
+.pengu-entry :is(button,a) {
+  transition: color var(--worky-fast), background-color var(--worky-fast),
+    border-color var(--worky-fast), box-shadow var(--worky-settle) var(--worky-ease),
+    filter var(--worky-fast), translate var(--worky-settle) var(--worky-ease),
+    scale var(--worky-fast) var(--worky-ease);
+}
+.worky-workspace button:not(:disabled):active,
+.pengu-entry button:not(:disabled):active,
+.worky-workspace .pengu-primary-action:active {
+  scale: .985;
+  translate: 0 1px;
+}
+.worky-workspace button:disabled { cursor: default; }
+.worky-workspace .nav-link .ic, .worky-workspace .nav-link:hover .ic {
+  rotate: none;
+}
+.worky-workspace :is(button,a,summary):focus-visible,
+.pengu-entry :is(button,a):focus-visible {
+  outline: 2px solid var(--app-accent, #8ab8ff);
+  outline-offset: 3px;
+}
+@media (hover:hover) and (pointer:fine) {
+  .worky-workspace :is(.hover-lift,.pengu-project-card):hover {
+    translate: 0 -2px;
+    transform: none;
+  }
+  .worky-workspace .app-page-header:hover .worky-heading-art-front {
+    translate: 0 -2px;
+  }
+  .worky-workspace .worky-heading-art-front {
+    transition: translate 420ms var(--worky-ease);
+  }
+  .worky-workspace button:not(:disabled):hover,
+  .pengu-entry button:not(:disabled):hover { filter: brightness(1.05); }
+}
+.worky-workspace details > summary .chev {
+  transition: rotate var(--worky-settle) var(--worky-ease);
+}
+.worky-workspace details[open] > :not(summary) {
+  animation: worky-content-arrive 220ms var(--worky-ease) backwards;
+}
+@keyframes worky-content-arrive { from { opacity: .6; } to { opacity: 1; } }
+@supports (interpolate-size:allow-keywords) {
+  .worky-workspace details.worky-task-status { interpolate-size: allow-keywords; }
+  .worky-workspace details.worky-task-status::details-content {
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: height var(--worky-settle) var(--worky-ease),
+      opacity 160ms ease-out, content-visibility var(--worky-settle) allow-discrete;
+  }
+  .worky-workspace details.worky-task-status[open]::details-content { height: auto; opacity: 1; }
+  .worky-workspace details.worky-task-status[open] > :not(summary) { animation: none; }
+}
+.worky-workspace [role=dialog] {
+  animation: worky-panel-arrive 260ms var(--worky-ease) backwards;
+}
+.worky-workspace [role=region][aria-label] {
+  transform-origin: top right;
+  animation: worky-popover-arrive 200ms var(--worky-ease) backwards;
+}
+.worky-motion-toast { animation: worky-panel-arrive 220ms var(--worky-ease, ease-out) backwards; }
+@keyframes worky-panel-arrive {
+  from { opacity: 0; translate: 0 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes worky-popover-arrive {
+  from { opacity: 0; scale: .98; translate: 0 -4px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+.worky-camera-orbit {
+  position: relative;
+  aspect-ratio: 1;
+  perspective: 550px;
+  --orbit-radius: clamp(38px, 6vw, 75px);
+  pointer-events: none;
+}
+.worky-orbit-world, .worky-orbit-stage {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+}
+.worky-orbit-world { transform: rotateX(-8deg); }
+.worky-orbit-subject {
+  position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain;
+  transform: translateZ(0); filter: drop-shadow(0 8px 8px #173b6022);
+}
+.worky-orbit-stage { animation: worky-camera-turn 18s linear infinite; }
+.worky-orbit-slot {
+  position: absolute; left: 50%; top: 48%; width: 32px; height: 32px;
+  margin: -16px; transform-style: preserve-3d;
+  transform: rotateY(var(--orbit-angle)) translateZ(var(--orbit-radius));
+}
+.worky-orbit-counter {
+  width: 100%; height: 100%; transform-style: preserve-3d;
+  animation: worky-camera-counter 18s linear infinite;
+}
+.worky-orbit-face {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  border: 1px solid var(--app-border, #87b9db66); border-radius: 11px;
+  background: var(--app-surface, #c3def2); color: var(--app-accent, #2865c7);
+  box-shadow: 0 3px 10px #143c6120;
+  transform: rotateY(calc(-1 * var(--orbit-angle)));
+  animation: worky-orbit-light 18s linear infinite;
+  animation-delay: var(--orbit-delay);
+}
+@keyframes worky-camera-turn { to { transform: rotateY(360deg); } }
+@keyframes worky-camera-counter { to { transform: rotateY(-360deg); } }
+@keyframes worky-orbit-light { 0%,100% { filter: brightness(1.05); } 50% { filter: brightness(.82); } }
+.worky-workspace :is(input[type=checkbox],input[type=radio]) {
+  accent-color: var(--app-accent); cursor: pointer;
+}
+.worky-workspace :is(input[type=checkbox],input[type=radio]):checked {
+  animation: worky-selection-settle 180ms var(--worky-ease);
+}
+@keyframes worky-selection-settle { from { scale: .88; } to { scale: 1; } }
+.worky-workspace :is(input,textarea,select):focus-visible,
+.worky-workspace select:open {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
+}
+.worky-workspace select { cursor: pointer; }
+.worky-workspace [aria-pressed=true] { box-shadow: inset 0 1px 1px #ffffff28, 0 2px 5px #173a6020; }
+@media (prefers-reduced-motion:reduce) {
+  .worky-workspace *, .pengu-entry *, .worky-motion-toast, .worky-camera-orbit * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .worky-workspace details::details-content { transition: none !important; }
+  .worky-workspace :is(button,a,.hover-lift,.pengu-project-card),
+  .worky-workspace .worky-heading-art-front,
+  .pengu-entry :is(button,a) { translate: none !important; scale: none !important; }
 }

@@ -838,6 +838,7 @@ details[open] > *:not(summary) {
   pointer-events: none;
 }
 .pengu-login-cloud { width: min(100%, 290px); }
+.worky-workspace .worky-camera-orbit.pengu-workspace-mascot { position: absolute; max-width: none; }
 .worky-orbit-world, .worky-orbit-stage {
   position: absolute; inset: 0; transform-style: preserve-3d;
 }

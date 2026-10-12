@@ -837,6 +837,7 @@ details[open] > *:not(summary) {
   --orbit-radius: clamp(38px, 6vw, 75px);
   pointer-events: none;
 }
+.pengu-login-cloud { width: min(100%, 290px); }
 .worky-orbit-world, .worky-orbit-stage {
   position: absolute; inset: 0; transform-style: preserve-3d;
 }
@@ -867,6 +868,10 @@ details[open] > *:not(summary) {
 @keyframes worky-camera-turn { to { transform: rotateY(360deg); } }
 @keyframes worky-camera-counter { to { transform: rotateY(-360deg); } }
 @keyframes worky-orbit-light { 0%,100% { filter: brightness(1.05); } 50% { filter: brightness(.82); } }
+.worky-login-world[data-scene=day] .worky-orbit-face { background: #eef8ff; color: #347db5; border-color: #a8cde5; }
+@media (prefers-color-scheme:light) {
+  .worky-login-world[data-scene=auto] .worky-orbit-face { background: #eef8ff; color: #347db5; border-color: #a8cde5; }
+}
 .worky-workspace :is(input[type=checkbox],input[type=radio]) {
   accent-color: var(--app-accent); cursor: pointer;
 }

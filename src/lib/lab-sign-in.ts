@@ -5,22 +5,26 @@ import { isSavedAvatar, randomDefaultAvatar } from "./default-avatar";
 type Identity = { email: string; sub: string; name: string; picture?: string };
 
 export async function signInLabMember(identity: Identity, president: boolean): Promise<boolean> {
-  if (!identity.email || !identity.sub) return false;
+  const deny = (reason: string): false => {
+    console.warn("LAB_SIGN_IN_DENIED", reason);
+    return false;
+  };
+  if (!identity.email || !identity.sub) return deny("missing_identity_claims");
   return db.$transaction(async tx => {
     const bySubject = await tx.user.findUnique({ where: { googleSub: identity.sub } });
     const byEmail = await tx.user.findUnique({ where: { email: identity.email } });
-    if (bySubject && byEmail && bySubject.id !== byEmail.id) return false;
+    if (bySubject && byEmail && bySubject.id !== byEmail.id) return deny("identity_conflict");
     let user = bySubject ?? byEmail;
-    if (user?.deletedAt) return false;
+    if (user?.deletedAt) return deny("deleted_account");
     // Existing linked accounts are identified by subject, never by their name.
     // An admin's pre-created account can be claimed only while still pending.
-    if (!bySubject && user && !user.googleSub.startsWith("pending-") && !user.googleSub.startsWith("pending:")) return false;
+    if (!bySubject && user && !user.googleSub.startsWith("pending-") && !user.googleSub.startsWith("pending:")) return deny("subject_changed");
     const roster = user
       ? await tx.labRosterMember.findUnique({ where: { userId: user.id } })
       : null;
     const member = roster ?? (!bySubject ? matchRosterName(await tx.labRosterMember.findMany(), identity.name) : undefined);
-    if (member?.userId && member.userId !== user?.id) return false;
-    if (!user && !member && !president) return false;
+    if (member?.userId && member.userId !== user?.id) return deny("roster_already_linked");
+    if (!user && !member && !president) return deny("not_in_roster");
 
     const studentId = /^\d+$/.test(identity.email.split("@")[0]) ? identity.email.split("@")[0] : null;
     if (user) {

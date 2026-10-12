@@ -1,0 +1,26 @@
+services:
+  pengu:
+    image: pengu:current
+    build: .
+    # PostgreSQL currently listens only on the VM's loopback address.
+    network_mode: host
+    restart: unless-stopped
+    stop_grace_period: 20s
+    volumes:
+      - ./.env.local:/app/.env.local:ro
+      - ./uploads:/app/uploads
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://10.60.2.14:3334/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
